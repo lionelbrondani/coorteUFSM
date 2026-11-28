@@ -114,7 +114,7 @@ export function iniciarCicloSincronizacao(obterConta, aoAtualizar, opcoes = {}) 
 
   const avisar = valor => {
     if (parado) return;
-    try { aoAtualizar(valor); } catch { /* falha da interface não pode quebrar o ciclo */ }
+    try { aoAtualizar(valor); } catch (e) { console.error('Ciclo de sincronização: a função aoAtualizar lançou um erro.', e); }
   };
 
   async function executar(soComFila) {

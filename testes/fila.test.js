@@ -12,6 +12,14 @@ import {
 
 const T0 = Date.parse('2027-03-10T12:00:00Z');
 const aguardar = ms => new Promise(r => setTimeout(r, ms));
+// Espera uma condição ficar verdadeira (margem generosa, sem depender da velocidade da máquina).
+async function ate(condicao, limiteMs = 10000) {
+  const fim = Date.now() + limiteMs;
+  while (!condicao()) {
+    if (Date.now() > fim) throw new Error('Tempo esgotado esperando a condição.');
+    await aguardar(5);
+  }
+}
 
 // Servidor real + fetch ligado a ele; `rede.cai` e `rede.falhar(acao)` simulam falhas.
 function cenario() {
@@ -247,6 +255,20 @@ test('DESATIVADO: fila vazia apaga cache e marca desativado; com itens mantém t
   assert.equal((await obter('contas', A.email)).desativado, true);
 });
 
+test('DESATIVADO depois de exame válido na fila: um sincronizar envia, apaga o cache e marca desativado', async () => {
+  const { s, prof, A, exame } = await montar();
+  await sincronizar(A);
+  assert.ok(await dadosSincronizados(A.email));
+  await adicionarAFila(exame(A));
+  s.chamar('desativarUsuario', { idUsuario: A.idUsuario }, prof.token);
+  const r = await sincronizar(A);
+  assert.deepEqual(r, { fila: { enviados: 1, pendentes: 0, erros: 0 }, atualizado: false });
+  assert.equal(coletas(s).length, 1);
+  assert.equal(await dadosSincronizados(A.email), null);
+  assert.equal((await obter('cache', `${A.email}:sinc`)), undefined);
+  assert.equal((await obter('contas', A.email)).desativado, true);
+});
+
 test('gerarBackup contém fila e rascunhos daquele e-mail e nome em hora local', async () => {
   const { A, B, exame } = await montar();
   const ea = exame(A), eb = exame(B);
@@ -305,23 +327,45 @@ test('ciclo: dispara ao iniciar, por sincronizarAgora e no intervalo só com fil
   rede.chamadas.length = 0;
   const avisos = [];
   const ciclo = iniciarCicloSincronizacao(() => obter('contas', A.email), r => avisos.push(r), { intervaloMs: 20 });
-  await aguardar(15);
+  await ate(() => avisos.length >= 1);
   assert.equal(chamadasSinc(), 1);
-  assert.equal(avisos.length, 1);
   assert.equal(avisos[0].atualizado, true);
-  await aguardar(80); // fila vazia: o intervalo não dispara
+  await aguardar(100); // fila vazia: vários intervalos passam sem disparar
   assert.equal(chamadasSinc(), 1);
   await ciclo.sincronizarAgora();
   assert.equal(chamadasSinc(), 2);
   rede.cai = true;
   await adicionarAFila(exame(A));
-  await aguardar(100); // fila com item: o intervalo dispara
-  assert.ok(chamadasSinc() >= 3);
+  await ate(() => chamadasSinc() >= 3); // fila com item: o intervalo dispara
   ciclo.parar();
-  await aguardar(40);
+  await aguardar(60); // deixa terminar um ciclo em andamento
   const n = rede.chamadas.length;
-  await aguardar(80);
+  await aguardar(100);
   assert.equal(rede.chamadas.length, n);
+});
+
+test('ciclo: aoAtualizar que lança não derruba o ciclo e o erro é registrado em console.error', async () => {
+  const { A } = await montar();
+  const original = console.error;
+  const registros = [];
+  console.error = (...a) => registros.push(a);
+  try {
+    let lancar = true;
+    const recebidos = [];
+    const ciclo = iniciarCicloSincronizacao(() => obter('contas', A.email), r => {
+      if (lancar) throw new Error('interface quebrou');
+      recebidos.push(r);
+    }, { intervaloMs: 100000 });
+    await ate(() => registros.length >= 1);
+    assert.ok(registros[0].some(x => x instanceof Error && x.message === 'interface quebrou'));
+    lancar = false;
+    const r = await ciclo.sincronizarAgora();
+    ciclo.parar();
+    assert.equal(r.atualizado, true);
+    assert.equal(recebidos.length, 1);
+  } finally {
+    console.error = original;
+  }
 });
 
 test('ciclo: erro (falha de banco) chega ao aoAtualizar como { erro }, sem rejeição solta', async () => {
