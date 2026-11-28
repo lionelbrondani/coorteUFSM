@@ -87,7 +87,8 @@ export function exigeSenha(conta, agora) {
 }
 
 export async function registrarUso(conta) {
-  const atualizada = { ...conta, ultimoUso: Date.now() };
+  // Relê a conta: a recebida pode estar desatualizada e só ultimoUso deve mudar.
+  const atualizada = { ...((await obter('contas', conta.email)) || conta), ultimoUso: Date.now() };
   await gravar('contas', atualizada);
   return atualizada;
 }
