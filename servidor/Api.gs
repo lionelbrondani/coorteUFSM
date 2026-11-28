@@ -13,6 +13,8 @@ function acoes_() {
     listarUsuarios: { fn: listarUsuarios_, perfil: 'professor' },
     cadastrarPaciente: { fn: cadastrarPaciente_, perfil: 'professor' },
     sincronizar: { fn: sincronizar_ },
+    enviarExame: { fn: enviarExame_ },
+    importarBackup: { fn: importarBackup_, perfil: 'professor' },
   };
 }
 
