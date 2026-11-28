@@ -27,10 +27,13 @@ Abra o terminal na pasta do projeto e rode:
 npm install
 npm install -g @google/clasp
 clasp login
-clasp create --type webapp --rootDir servidor
+clasp create-script --type webapp --title "Coorte" --rootDir servidor
+git checkout servidor/appsscript.json
 ```
 
 No `clasp login`, entre com o Gmail do projeto. Antes disso, em <https://script.google.com/home/usersettings>, ligue a opção "Google Apps Script API".
+
+Sobre o comando de criação: no clasp 3.x o nome oficial é `clasp create-script` (`clasp create` continua valendo como apelido; nas versões 2.x só existe `clasp create`, com as mesmas opções: `clasp create --type webapp --title "Coorte" --rootDir servidor`). Depois de criar o projeto, o clasp baixa os arquivos iniciais do Google e **pode sobrescrever** `servidor/appsscript.json`. Por isso o `git checkout servidor/appsscript.json` logo em seguida: ele restaura o arquivo do projeto (fuso, acesso "Qualquer pessoa"). Faça isso **antes** do primeiro `clasp push`. Se o clasp perguntar sobre sobrescrever o manifesto no push, confira que o arquivo é o restaurado e responda sim (ou use `clasp push -f`). Conferido no código do clasp 3.4; se a sua versão se comportar diferente, o importante é só: o `appsscript.json` da pasta `servidor` precisa ser o do projeto antes do push.
 
 ### 3. Enviar o servidor
 
@@ -40,7 +43,7 @@ npm run montar && clasp push
 
 ### 4. Implantar o App da Web
 
-1. No terminal, rode `clasp open` (abre o editor do Apps Script).
+1. No terminal, rode `clasp open-script` (abre o editor do Apps Script; nas versões 2.x do clasp o comando é `clasp open`).
 2. Clique em **Implantar → Nova implantação → App da Web**.
 3. Em **Executar como**, escolha **Eu**. Em **Quem tem acesso**, escolha **Qualquer pessoa**.
 4. Clique em **Implantar** e autorize quando o Google pedir.
@@ -71,25 +74,34 @@ Anote o **código de acesso** de 8 caracteres que aparece no registro de execuç
 
 ### 7. Publicar o aplicativo no GitHub Pages
 
-1. Crie um repositório **público** no GitHub (o Pages gratuito exige repositório público).
-2. No terminal, na pasta do projeto, guarde tudo (inclusive o link `/exec` que você colou em `app/js/config.js` no passo 4; sem isso o aplicativo publicado não encontra o servidor):
+1. Crie um repositório **público** no GitHub (o Pages gratuito exige repositório público), vazio, sem README.
+2. **Antes do primeiro envio**, ligue o Pages: no GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**. (Se o primeiro envio acontecer antes disso, a publicação não roda; veja "Se o Pages não publicou" abaixo.)
+3. No terminal, na pasta do projeto, guarde tudo (inclusive o link `/exec` que você colou em `app/js/config.js` no passo 4; sem isso o aplicativo publicado não encontra o servidor):
    ```
    git add -A
    git commit -m "Primeira publicação"
    ```
    Se aparecer "not a git repository", a pasta ainda não é um repositório: rode antes `git init` e depois repita os dois comandos acima. Se o Git pedir seu nome e e-mail, rode `git config user.name "Seu Nome"` e `git config user.email "seu-email@gmail.com"` e repita.
-3. Ligue a pasta ao repositório do GitHub e envie: `git remote add origin <endereço do repositório>` (se já existir um `origin`, use `git remote set-url origin <endereço>`), depois `git push -u origin HEAD`.
-4. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+4. Ligue a pasta ao repositório do GitHub e envie (o fluxo de publicação só dispara na ramificação `main`, por isso o `git branch -M main`):
+   ```
+   git branch -M main
+   git remote add origin <endereço do repositório>
+   git push -u origin main
+   ```
+   Se já existir um `origin`, use `git remote set-url origin <endereço>` no lugar do `git remote add`.
 5. Aguarde a aba **Actions** ficar verde. O endereço do aplicativo aparece em Settings → Pages.
+
+**Se o Pages não publicou** (por exemplo, o envio foi feito antes de ligar o Pages, ou a execução falhou): confirme o Source "GitHub Actions" (item 2) e rode o fluxo de novo, sem precisar de novo `git push`: aba **Actions → Publicar app no GitHub Pages → Run workflow** (ramificação `main`). Também dá para abrir uma execução antiga e clicar em **Re-run all jobs**.
 
 Só a pasta `app/` é publicada. As pastas `ref/`, `servidor/gerado/` e o arquivo `.clasp.json` ficam fora do repositório.
 
 ### 8. Preparar cada tablet
 
 1. Abra o link do aplicativo no navegador do tablet **com internet**.
-2. Escolha "Primeiro acesso", informe o e-mail, o código recebido e crie uma senha.
-3. Instale o aplicativo: **Adicionar à tela inicial** (Chrome: menu ⋮; Safari: botão Compartilhar).
-4. Abra o aplicativo uma vez pelo ícone, ainda com internet, e espere carregar a lista de pacientes.
+2. **Instale primeiro**: **Adicionar à tela inicial** (Chrome/Android: menu ⋮; iPhone/iPad: Safari, botão Compartilhar → "Adicionar à Tela de Início").
+3. Abra o aplicativo **pelo ícone** recém-criado. Só então faça o primeiro acesso: escolha "Primeiro acesso", informe o e-mail, o código recebido e crie uma senha.
+4. Ainda com internet, espere carregar a lista de pacientes.
+5. **Use sempre pelo ícone.** No iPhone/iPad o aplicativo instalado tem armazenamento separado do Safari: contas e exames guardados em um não aparecem no outro, e o Safari pode apagar dados que ficam só nele. (Se o aplicativo for aberto no Safari em vez do ícone, ele mostra um aviso.)
 
 ### 9. Teste de campo
 
@@ -118,18 +130,28 @@ Os tablets mostram "Nova versão disponível" e o aluno toca em **Atualizar**.
 
 ## Conferir na primeira implantação
 
-Faça estas três conferências uma vez, logo depois de implantar:
+Faça estas três conferências uma vez, logo depois de implantar, **antes de ter dados reais** (assim a limpeza é só apagar as linhas de teste).
 
-- **a) Nome começando com "="**: cadastre um paciente provisório com nome `=teste` e envie o exame. Na planilha "Coorte · Sistema", aba "Pacientes", a célula do nome deve mostrar exatamente `=teste`, sem apóstrofo na frente e sem ser lida como fórmula.
+- **a) Texto que parece fórmula** (confere se o Sheets não "come" nem executa o texto). **Não colete com alunos antes de (a) passar.** Cadastre um paciente provisório com nome `=teste` e WhatsApp `+5555999990000` e envie o exame. Na planilha "Coorte · Sistema", aba "Pacientes", a célula do nome deve mostrar exatamente `=teste` e a do WhatsApp exatamente `+5555999990000`: sem apóstrofo visível na frente, sem ser lida como fórmula ou como número (o servidor grava um apóstrofo invisível antes de `=`, `+`, `@` e `-`). Se aparecer `#NOME?`, `#ERRO!` ou o `+` sumir, pare e avise quem mantém o sistema.
 - **b) Um exame de verdade**: envie um exame e confira que a linha apareceu em `COLETAS` e que, na aba `Recebidos`, o resultado é `gravado`.
 - **c) Modo avião**: faça o teste de campo do passo 9.
+
+**Limpeza dos dados de teste** (faça depois das três conferências, apagando a linha inteira: botão direito no número da linha → **Excluir linha**):
+
+- "Coorte · Sistema" → aba `Pacientes`: a linha do paciente de teste (`=teste`).
+- "Coorte · Coletas" → aba `Coletas`: as linhas dos exames de teste.
+- "Coorte · Sistema" → aba `Recebidos`: as linhas dos envios de teste.
+- "Coorte · Sistema" → aba `Log`: as linhas de teste (opcional; o Log é só histórico).
+
+Mantenha as contas dos professores e alunos (aba `Usuarios`) e a linha de cabeçalho de cada aba. Se um exame de teste ficar em `COLETAS`, ele entra nos resultados da pesquisa.
 
 ## Uso do dia a dia
 
 - Os alunos entram com e-mail e senha. Offline, o aplicativo aceita a senha guardada no aparelho.
 - O exame é salvo no aparelho a cada toque. Só sai do aparelho depois que o servidor confirma.
 - Em "Início → Baixar cópia de segurança" o aluno gera um arquivo com tudo o que está na fila. O professor pode importá-lo se algo der errado.
-- O aplicativo pede a senha de novo depois de 12 horas sem uso. Sair da conta não apaga exames nem rascunhos.
+- O aplicativo pede a senha de novo depois de 12 horas sem uso. Sair da conta não apaga exames nem rascunhos. Ao sair com exames aguardando envio, o aplicativo avisa; eles continuam no aparelho e são enviados (inclusive os de outras contas entradas antes neste aparelho, desde que a sessão delas não tenha vencido) assim que houver internet.
+- Se aparecer a faixa "Sua sessão venceu", o aluno pode continuar coletando offline; os exames só serão enviados depois de entrar de novo com internet.
 
 ## Para desenvolvedores
 
