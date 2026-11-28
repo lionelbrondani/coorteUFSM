@@ -9,7 +9,8 @@ import { carregarServidor } from './carregar-servidor.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pastaApp = path.join(raiz, 'app');
-const arquivoBanco = path.join(raiz, 'test-results', 'banco-local.json');
+// BANCO=<arquivo> troca o arquivo do banco falso (o teste ponta a ponta usa um próprio).
+const arquivoBanco = process.env.BANCO ? path.resolve(process.env.BANCO) : path.join(raiz, 'test-results', 'banco-local.json');
 const porta = Number(process.env.PORT) || 8080;
 
 const armazenamento = {

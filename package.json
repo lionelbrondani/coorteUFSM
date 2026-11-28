@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node tools/montar-servidor.js && node --test \"testes/*.test.js\"",
     "montar": "node tools/montar-servidor.js",
-    "dev": "node tools/servidor-local.js"
+    "dev": "node tools/servidor-local.js",
+    "e2e": "node tools/testar-e2e.js"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.0.0",
