@@ -1,7 +1,7 @@
 // Área mínima do professor: usuários, cadastro de paciente e importação de cópia de segurança.
 import { chamar, ErroApi } from '../api.js';
 import { contaAtual } from '../auth.js';
-import { lerArquivoBackup, emailDoBackup } from '../backup.js';
+import { lerArquivoBackup, emailDoBackup, rascunhosDoBackup } from '../backup.js';
 import { esc } from '../util.js';
 
 const CAMPOS_PACIENTE = [
@@ -151,15 +151,18 @@ export async function render(container, ctx) {
     if (!arquivo) return;
     let itens;
     let email;
+    let nRascunhos = 0;
     try {
       const texto = await arquivo.text();
       itens = lerArquivoBackup(texto);
       email = emailDoBackup(texto);
+      nRascunhos = rascunhosDoBackup(texto);
     } catch (e) {
       aviso(avBackup, esc(e.message), 'erro');
       return;
     }
     previa.innerHTML = `<p>${itens.length} ${itens.length === 1 ? 'exame' : 'exames'} na cópia de ${esc(email || 'origem desconhecida')}</p>
+      <p class="sub" id="info-rascunhos">${nRascunhos} ${nRascunhos === 1 ? 'rascunho' : 'rascunhos'} na cópia. Rascunhos (exames não finalizados) não são importados: só entram os exames finalizados.</p>
       <button type="button" class="btn-pri" id="btn-importar"${itens.length ? '' : ' disabled'}>Enviar para o servidor</button><div id="resultado-backup"></div>`;
     previa.querySelector('#btn-importar').addEventListener('click', async ev2 => {
       const botao = ev2.target;

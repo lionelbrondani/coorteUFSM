@@ -2,6 +2,7 @@
 import { contaAtual, exigeSenha, registrarUso } from './auth.js';
 import { itensDaFila, iniciarCicloSincronizacao } from './fila.js';
 import { pedirPersistencia } from './db.js';
+import { decidirAposSincronizar, textoBannerSessao, precisaAvisoIos, TEXTO_AVISO_IOS } from './roteamento.js';
 
 // Cada tela exporta render(container, ctx). Telas de outras tarefas entram aqui.
 const TELAS = {
@@ -14,7 +15,7 @@ const TELAS = {
 };
 
 const $ = id => document.getElementById(id);
-const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0 };
+const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0, tela: null, cobrandoLogin: false };
 
 export function avisar(texto, tipo = 'info') {
   const no = document.createElement('div');
@@ -30,6 +31,22 @@ async function atualizarBarra() {
   $('barra-fila').hidden = estado.pendentes === 0;
   $('barra-fila-texto').textContent = estado.pendentes === 1
     ? '1 exame aguardando envio' : `${estado.pendentes} exames aguardando envio`;
+  atualizarAvisos();
+}
+
+// Faixas fixas: sessão vencida (envio pausado, o app continua usável) e aviso do iPhone/iPad fora do app instalado.
+function atualizarAvisos() {
+  const naLogin = estado.tela === 'login';
+  const venceu = !!(estado.conta && estado.conta.precisaLogin) && !naLogin;
+  $('aviso-sessao').hidden = !venceu;
+  if (venceu) $('aviso-sessao-texto').textContent = textoBannerSessao(estado.pendentes);
+  $('aviso-ios').hidden = !(estado.avisoIos && estado.tela !== 'exame');
+}
+
+async function recarregarConta() {
+  const conta = await contaAtual();
+  if (conta) estado.conta = conta;
+  return conta;
 }
 
 function atualizarRede() {
@@ -62,6 +79,8 @@ export async function navegar(nome, parametros) {
     return;
   }
   if (minha !== estado.ordem) return;
+  estado.tela = nome;
+  atualizarAvisos();
   container.innerHTML = '';
   window.scrollTo(0, 0);
   try {
@@ -71,6 +90,8 @@ export async function navegar(nome, parametros) {
     container.innerHTML = '<section class="cartao"><h1>Algo deu errado</h1><p class="sub">Não foi possível abrir esta tela.</p></section>';
   }
 }
+
+const MOTIVO_SESSAO = 'Sua sessão venceu. Entre de novo para enviar os exames guardados.';
 
 function irParaLogin(email, motivo) {
   pararSincronizacao();
@@ -86,12 +107,15 @@ function iniciarSincronizacao() {
   pararSincronizacao();
   estado.sinc = iniciarCicloSincronizacao(contaAtual, async resultado => {
     await atualizarBarra();
-    const conta = await contaAtual();
-    if (conta && conta.precisaLogin && !estado.cobrandoLogin) {
+    const conta = await recarregarConta();
+    const decisao = decidirAposSincronizar({
+      precisaLogin: !!(conta && conta.precisaLogin), online: navigator.onLine, telaAtual: estado.tela, jaCobrou: estado.cobrandoLogin,
+    });
+    atualizarAvisos();
+    if (decisao === 'login') {
       estado.cobrandoLogin = true;
-      estado.conta = conta;
-      irParaLogin(conta.email, 'Sua sessão venceu. Entre de novo para enviar os exames guardados.');
-    } else if (resultado && resultado.atualizado && document.querySelector('#contador')) {
+      irParaLogin(conta.email, MOTIVO_SESSAO);
+    } else if (decisao === 'nada' && resultado && resultado.atualizado && document.querySelector('#contador')) {
       navegar('inicio');
     }
   });
@@ -99,7 +123,8 @@ function iniciarSincronizacao() {
 
 async function entrou(conta, primeiroAcesso) {
   estado.conta = conta;
-  estado.cobrandoLogin = false;
+  // Entrada offline com a sessão vencida: o app abre normalmente (banner) e não volta a pedir o login sozinho.
+  if (!conta.precisaLogin) estado.cobrandoLogin = false;
   if (primeiroAcesso || !(await navigator.storage?.persisted?.())) {
     if (!(await pedirPersistencia())) $('aviso-persistencia').hidden = false;
   }
@@ -113,6 +138,7 @@ function saiu() {
   estado.conta = null;
   estado.pendentes = 0;
   $('barra-fila').hidden = true;
+  $('aviso-sessao').hidden = true;
   navegar('login');
 }
 
@@ -145,6 +171,16 @@ function registrarServiceWorker() {
 
 async function iniciar() {
   registrarServiceWorker();
+  estado.avisoIos = precisaAvisoIos({
+    userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, plataforma: navigator.platform,
+    standaloneNav: navigator.standalone, standaloneCss: !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches),
+  });
+  $('aviso-ios-texto').textContent = TEXTO_AVISO_IOS;
+  $('btn-sessao-entrar').addEventListener('click', () => {
+    if (!estado.conta) return;
+    estado.cobrandoLogin = true; // já foi pedido; se a entrada cair para offline, não repetir sozinho
+    irParaLogin(estado.conta.email, MOTIVO_SESSAO);
+  });
   atualizarRede();
   window.addEventListener('online', atualizarRede);
   window.addEventListener('offline', atualizarRede);
@@ -162,8 +198,12 @@ async function iniciar() {
   const conta = await contaAtual();
   if (!conta) return navegar('login');
   estado.conta = conta;
-  if (conta.precisaLogin) return irParaLogin(conta.email, 'Sua sessão venceu. Entre de novo para enviar os exames guardados.');
   if (exigeSenha(conta, Date.now())) return irParaLogin(conta.email, 'Faz tempo que você não usa o app. Entre de novo com a senha.');
+  // Sessão vencida só pausa o envio: com internet pede o login uma vez; sem internet entra direto, com o banner.
+  if (decidirAposSincronizar({ precisaLogin: !!conta.precisaLogin, online: navigator.onLine, telaAtual: null }) === 'login') {
+    estado.cobrandoLogin = true;
+    return irParaLogin(conta.email, MOTIVO_SESSAO);
+  }
   iniciarSincronizacao();
   await atualizarBarra();
   navegar('inicio');

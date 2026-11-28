@@ -1,10 +1,17 @@
 // Tela inicial: atalhos, contador de exames, rascunhos, cópia de segurança e saída.
-import { gerarBackup } from '../fila.js';
+import { gerarBackup, itensDaFila } from '../fila.js';
 import { contarMeusExames } from '../meus-exames.js';
 import { listarPorEmail } from '../db.js';
 import { sair } from '../auth.js';
 import { esc } from '../util.js';
 
+
+export function textoConfirmarSaida(n) {
+  const resto = 'continuam guardados e serão enviados quando você (ou esta conta) entrar de novo com internet. Sair mesmo assim?';
+  return n === 1
+    ? 'Há 1 exame aguardando envio neste aparelho. Ele continua guardado e será enviado quando você (ou esta conta) entrar de novo com internet. Sair mesmo assim?'
+    : `Há ${n} exames aguardando envio neste aparelho. Eles ${resto}`;
+}
 
 export function baixarArquivo(nome, conteudo) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }));
@@ -56,6 +63,8 @@ export async function render(container, ctx) {
     }
   });
   container.querySelector('#btn-sair').addEventListener('click', async () => {
+    const n = (await itensDaFila(conta.email)).length;
+    if (n > 0 && !window.confirm(textoConfirmarSaida(n))) return;
     await sair();
     ctx.saiu();
   });

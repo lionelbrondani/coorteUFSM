@@ -60,7 +60,7 @@ export function render(container, ctxExame) {
       <div class="sub-linha dupla"><button type="button" class="sub-tecla ss" data-acao="ss" style="--ss:${CORES.ss}">SS</button><button type="button" class="sub-tecla" data-acao="voltar">⌫ Voltar</button></div>
     </div>`;
 
-  container.innerHTML = `<div class="sub${somenteLeitura ? ' leitura' : ''}">
+  container.innerHTML = `<div class="perio${somenteLeitura ? ' leitura' : ''}">
     <div class="sub-fixo"><div class="sub-titulo" id="sub-titulo" role="status" aria-live="polite"></div></div>
     ${FAIXAS.map(faixaHtml).join('')}
     ${tecladoHtml}
@@ -100,7 +100,7 @@ export function render(container, ctxExame) {
 
   // Altura real do teclado (muda com a faixa 5+ aberta) vira variável CSS do padding e da margem de rolagem.
   const $teclado = container.querySelector('.sub-teclado');
-  const $raiz = container.querySelector('.sub');
+  const $raiz = container.querySelector('.perio');
   function medirTeclado() {
     if ($teclado) $raiz.style.setProperty('--sub-teclado-h', $teclado.offsetHeight + 'px');
   }
@@ -131,7 +131,7 @@ export function render(container, ctxExame) {
   const garantirSub = ex => { if (!ex.sub) ex.sub = { ps: {}, nic: {}, ss: {} }; return ex.sub; };
 
   if (!somenteLeitura) {
-    container.querySelector('.sub').addEventListener('click', e => {
+    container.querySelector('.perio').addEventListener('click', e => {
       const celula = e.target.closest('.sub-c[data-i]');
       if (celula && !celula.disabled) {
         agir(() => irPara(estado, Number(celula.dataset.i)));

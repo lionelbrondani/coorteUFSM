@@ -143,8 +143,8 @@ input[type=search], input[type=tel] {
 }
 
 /* Subgengival */
-.sub { margin: 0 -8px; padding-bottom: calc(var(--sub-teclado-h, 230px) + 16px); }
-.sub.leitura { padding-bottom: 0; }
+.perio { margin: 0 -8px; padding-bottom: calc(var(--sub-teclado-h, 230px) + 16px); }
+.perio.leitura { padding-bottom: 0; }
 .sub-fixo { position: sticky; top: 56px; z-index: 10; background: var(--cartao); padding: 6px 8px 8px; }
 .sub-titulo { font-weight: 800; font-size: 17px; padding: 8px 10px; border-radius: 10px; background: var(--azul-claro); color: var(--azul-escuro); }
 .sub-titulo.completo { background: var(--nao-fundo); color: var(--nao); }

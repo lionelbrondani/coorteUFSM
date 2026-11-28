@@ -378,3 +378,36 @@ test('ciclo: erro (falha de banco) chega ao aoAtualizar como { erro }, sem rejei
   assert.ok(avisos.every(a => a.erro instanceof Error && a.erro.message === 'banco quebrou'));
   assert.ok(A);
 });
+
+test('I4: um ciclo do intervalo envia a fila de A (atual) e a de B, cada uma com o próprio token', async () => {
+  const { s, rede, A, B, exame } = await montar();
+  await adicionarAFila(exame(A));
+  await adicionarAFila(exame(B));
+  await adicionarAFila(exame(B));
+  rede.chamadas.length = 0;
+  const avisos = [];
+  const ciclo = iniciarCicloSincronizacao(() => obter('contas', A.email), r => avisos.push(r), { intervaloMs: 10000 });
+  await ate(() => avisos.length >= 1);
+  ciclo.parar();
+  const envios = rede.chamadas.filter(c => c.acao === 'enviarExame');
+  assert.equal(envios.length, 3);
+  assert.deepEqual(envios.filter(c => c.token === B.token).length, 2);
+  assert.deepEqual(envios.filter(c => c.token === A.token).length, 1);
+  const rec = recebidos(s);
+  assert.equal(rec.filter(x => x.idUsuario === A.idUsuario).length, 1);
+  assert.equal(rec.filter(x => x.idUsuario === B.idUsuario).length, 2);
+  assert.equal((await itensDaFila(B.email)).length, 0);
+});
+
+test('I4: conta B com sessão vencida ou desativada não é enviada pelo ciclo de A', async () => {
+  const { rede, A, B, exame } = await montar();
+  await adicionarAFila(exame(B));
+  await gravar('contas', { ...(await obter('contas', B.email)), precisaLogin: true });
+  rede.chamadas.length = 0;
+  const avisos = [];
+  const ciclo = iniciarCicloSincronizacao(() => obter('contas', A.email), r => avisos.push(r), { intervaloMs: 10000 });
+  await ate(() => avisos.length >= 1);
+  ciclo.parar();
+  assert.equal(rede.chamadas.filter(c => c.acao === 'enviarExame').length, 0);
+  assert.equal((await itensDaFila(B.email)).length, 1);
+});

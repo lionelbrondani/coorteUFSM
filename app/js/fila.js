@@ -1,6 +1,6 @@
 // Fila de envio, sincronização e cópia de segurança. O exame só sai da fila depois que o servidor confirma.
 import { CONFIG } from './config.js';
-import { obter, gravar, remover, listarPorEmail } from './db.js';
+import { obter, gravar, remover, listarPorEmail, listar } from './db.js';
 import { chamar, ErroApi } from './api.js';
 
 const norm = email => String(email || '').trim().toLowerCase();
@@ -102,6 +102,23 @@ export async function sincronizar(conta) {
   }
 }
 
+// Outras contas guardadas no aparelho com exames na fila e sessão ainda válida (spec §8.9): cada uma envia com o próprio token.
+async function outrasContasComFila(emailAtual) {
+  const atual = norm(emailAtual);
+  const saida = [];
+  for (const c of await listar('contas')) {
+    if (norm(c.email) === atual || c.precisaLogin || c.desativado) continue;
+    if ((await itensDaFila(c.email)).length > 0) saida.push(c);
+  }
+  return saida;
+}
+
+async function enviarOutrasFilas(emailAtual) {
+  for (const c of await outrasContasComFila(emailAtual)) {
+    try { await enviarFila(c); } catch (e) { console.error('Envio da fila de outra conta falhou.', e); }
+  }
+}
+
 export async function dadosSincronizados(email) {
   const registro = await obter('cache', chaveSinc(norm(email)));
   return registro ? registro.dados : null;
@@ -121,8 +138,12 @@ export function iniciarCicloSincronizacao(obterConta, aoAtualizar, opcoes = {}) 
     try {
       const conta = await obterConta();
       if (!conta) return null;
-      if (soComFila && (await itensDaFila(conta.email)).length === 0) return null;
-      const resultado = await sincronizar(conta);
+      const minhaFila = (await itensDaFila(conta.email)).length;
+      if (soComFila && minhaFila === 0 && (await outrasContasComFila(conta.email)).length === 0) return null;
+      const resultado = soComFila && minhaFila === 0
+        ? { fila: { enviados: 0, pendentes: 0, erros: 0 }, atualizado: false }
+        : await sincronizar(conta);
+      await enviarOutrasFilas(conta.email);
       avisar(resultado);
       return resultado;
     } catch (erro) {

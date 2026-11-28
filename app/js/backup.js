@@ -12,6 +12,16 @@ export function lerArquivoBackup(texto) {
   return dados.fila;
 }
 
+// Quantos rascunhos (exames não finalizados) a cópia traz; eles não são importados.
+export function rascunhosDoBackup(texto) {
+  try {
+    const dados = JSON.parse(texto);
+    return dados && Array.isArray(dados.rascunhos) ? dados.rascunhos.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 // E-mail de quem gerou a cópia, só para exibir (vazio se ausente).
 export function emailDoBackup(texto) {
   try {

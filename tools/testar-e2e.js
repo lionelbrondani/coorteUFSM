@@ -256,6 +256,27 @@ async function principal() {
     assert.equal(coletas.length, 1, `Depois do reenvio COLETAS tem ${coletas.length} linhas`);
     passo(10, 'reenvio do mesmo exame: resposta "repetido" e COLETAS continua com 1 linha');
 
+    // 11. Sessão vencida (precisaLogin) e sem internet: o app abre na tela inicial, com a faixa, sem voltar ao login.
+    await pagina.evaluate(() => new Promise((resolve, reject) => {
+      const pedido = indexedDB.open('coorte');
+      pedido.onerror = () => reject(pedido.error);
+      pedido.onsuccess = () => {
+        const t = pedido.result.transaction('contas', 'readwrite');
+        const lojas = t.objectStore('contas');
+        lojas.getAll().onsuccess = e => e.target.result.forEach(c => lojas.put({ ...c, precisaLogin: true }));
+        t.oncomplete = () => { pedido.result.close(); resolve(); };
+        t.onerror = () => reject(t.error);
+      };
+    }));
+    await contexto.setOffline(true);
+    await pagina.reload();
+    await pagina.waitForSelector('#contador');
+    await pagina.waitForSelector('#aviso-sessao:not([hidden])');
+    await pausa(1500); // dá tempo de o ciclo de sincronização rodar e, se houvesse laço, redirecionar
+    assert.equal(await pagina.locator('#contador').count(), 1, 'o app voltou ao login com a sessão vencida offline');
+    assert.match(await pagina.textContent('#aviso-sessao-texto'), /Sua sessão venceu/);
+    passo(11, 'sessão vencida offline: tela inicial com a faixa "Sua sessão venceu", sem voltar ao login');
+
     assert.deepEqual(errosPagina, [], 'Erros de JavaScript na página: ' + errosPagina.join(' | '));
     console.log('E2E OK');
   };

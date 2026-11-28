@@ -77,6 +77,20 @@ export async function render(container, ctx) {
   }
   if (!somenteLeitura) mostrarEstado(true);
 
+  // Ao esconder a página (trocar de app, bloquear a tela, fechar), grava já o que estiver esperando o atraso.
+  const aoOcultar = e => {
+    if (e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+    if (timer) gravar();
+    if (!vivo()) {
+      document.removeEventListener('visibilitychange', aoOcultar);
+      window.removeEventListener('pagehide', aoOcultar);
+    }
+  };
+  if (!somenteLeitura) {
+    document.addEventListener('visibilitychange', aoOcultar);
+    window.addEventListener('pagehide', aoOcultar);
+  }
+
   // GPS: uma vez, ao abrir pela primeira vez; nunca bloqueia a tela.
   const gpsPronto = !somenteLeitura && exame.gps === undefined
     ? capturarLocalizacao().then(g => { if (vivo()) alterar(e => { e.gps = g; }); return g; })
