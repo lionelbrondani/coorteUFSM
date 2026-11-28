@@ -146,3 +146,26 @@ test('a aba Usuarios e a lista não guardam senha nem código em texto', () => {
   assert.equal(u.hash, s.avaliar(`hashServidor_('segredo-derivado', ${JSON.stringify(u.sal)})`));
   assert.equal(u.codigoHash, '');
 });
+
+test('ativarConta de usuário desativado com código pendente → DESATIVADO', () => {
+  const s = novo();
+  const { token } = primeiroProfessor(s);
+  const c = s.chamar('criarUsuario', { nome: 'Bia', email: 'bia@exemplo.com', perfil: 'aluno' }, token);
+  s.chamar('desativarUsuario', { idUsuario: c.dados.usuario.idUsuario }, token);
+  const r = s.chamar('ativarConta', { email: 'bia@exemplo.com', codigo: c.dados.codigo, senhaDerivada: 'pw' });
+  assert.equal(r.codigo, 'DESATIVADO');
+});
+
+test('expiraEm vazio na sessão é tratado como vencido (SESSAO)', () => {
+  const s = novo();
+  const { token } = primeiroProfessor(s);
+  s.avaliar("atualizarObjeto_(abaSistema_('Sessoes'), 2, { expiraEm: '' })");
+  assert.equal(s.chamar('listarUsuarios', {}, token).codigo, 'SESSAO');
+});
+
+test('codigoExpira vazio é tratado como vencido (CODIGO)', () => {
+  const s = novo();
+  const codigo = s.avaliar("criarPrimeiroProfessor('prof@exemplo.com', 'Ana')");
+  s.avaliar("atualizarObjeto_(abaSistema_('Usuarios'), 2, { codigoExpira: '' })");
+  assert.equal(s.chamar('ativarConta', { email: 'prof@exemplo.com', codigo, senhaDerivada: 'x' }).codigo, 'CODIGO');
+});

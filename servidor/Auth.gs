@@ -139,10 +139,10 @@ function ativarConta_(d) {
   if (!senha) erro_('DADOS', 'Senha ausente.');
   return comTrava_(function () {
     const u = usuarioPorEmail_(d.email);
+    if (u && u.ativo !== '1') erro_('DESATIVADO', 'Conta desativada.');
     const codigoOk = u && u.codigoHash && u.codigoHash === sha256Hex_(texto_(d.codigo).trim().toUpperCase());
     if (!codigoOk) erro_('CODIGO', 'Código inválido ou já usado.');
-    if (u.ativo !== '1') erro_('DESATIVADO', 'Conta desativada.');
-    if (Date.parse(u.codigoExpira) < Date.now()) erro_('CODIGO', 'Código vencido. Peça um novo ao professor.');
+    if (!(Date.parse(u.codigoExpira) >= Date.now())) erro_('CODIGO', 'Código vencido. Peça um novo ao professor.');
     const sal = aleatorioHex_(16);
     atualizarObjeto_(abaSistema_('Usuarios'), u._linha, {
       sal: sal,
@@ -221,7 +221,7 @@ function usuarioDoToken_(token, acao) {
   return comTrava_(function () {
     const sh = abaSistema_('Sessoes');
     const sessao = lerTabela_(sh).filter(function (s) { return s.tokenHash === hash; })[0];
-    if (!sessao || Date.parse(sessao.expiraEm) < Date.now()) erro_('SESSAO', 'Sessão inválida ou vencida.');
+    if (!sessao || !(Date.parse(sessao.expiraEm) >= Date.now())) erro_('SESSAO', 'Sessão inválida ou vencida.');
     const usuario = lerTabela_(abaSistema_('Usuarios')).filter(function (u) { return u.idUsuario === sessao.idUsuario; })[0];
     if (!usuario) erro_('SESSAO', 'Sessão inválida ou vencida.');
     const agora = Date.now();
