@@ -51,3 +51,5 @@ export async function pedirPersistencia() {
   if (!armazenamento || !armazenamento.persist) return false;
   try { return await armazenamento.persist(); } catch { return false; }
 }
+
+export const listar = store => transacao(store, 'readonly', s => s.getAll());

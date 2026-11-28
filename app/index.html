@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a5c8a">
+  <title>Coorte — Coleta de exames bucais</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-marca">
+      <img class="topo-logo" src="icones/icone-192.png" alt="">
+      <div><div class="topo-titulo">Coorte</div><div class="topo-sub" id="topo-sub">Coleta de exames bucais</div></div>
+    </div>
+    <div class="topo-dir">
+      <span class="status" id="status-rede"><span class="status-ponto"></span><span id="status-texto">Online</span></span>
+    </div>
+  </header>
+  <div id="barra-fila" class="barra-fila" hidden>
+    <span id="barra-fila-texto"></span>
+    <button type="button" class="btn-sec btn-pequeno" id="btn-enviar-agora">Enviar agora</button>
+  </div>
+  <div id="aviso-versao" class="barra-aviso" hidden>
+    <span>Nova versão disponível.</span>
+    <button type="button" class="btn-sec btn-pequeno" id="btn-atualizar">Atualizar</button>
+  </div>
+  <div id="aviso-persistencia" class="barra-aviso alerta" hidden>Este navegador pode apagar dados guardados. Envie os exames assim que tiver internet.</div>
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+  <main id="tela" class="conteudo"></main>
+  <noscript>Este aplicativo precisa de JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -22,6 +22,19 @@ const armazenamento = {
 
 const { ctx } = carregarServidor({ armazenamento });
 
+const posicao = process.argv.indexOf('--primeiro-professor');
+if (posicao !== -1) {
+  const [email, ...nome] = process.argv.slice(posicao + 1);
+  if (!email || !nome.length) { console.error('Uso: node tools/servidor-local.js --primeiro-professor <email> <nome>'); process.exit(1); }
+  try {
+    console.log('Código de acesso:', ctx.criarPrimeiroProfessor(email, nome.join(' ')));
+  } catch (e) {
+    console.error('Erro:', e.message);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png',

@@ -1,0 +1,69 @@
+// Service worker: pré-armazena todo o app para abrir sem internet. A lista ARQUIVOS é conferida por testes/sw.test.js.
+const VERSAO = '1.0.0';
+const CACHE = `coorte-${VERSAO}`;
+const ARQUIVOS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'icones/icone-192.png',
+  'icones/icone-512.png',
+  'js/api.js',
+  'js/app.js',
+  'js/auth.js',
+  'js/config.js',
+  'js/db.js',
+  'js/esquema.js',
+  'js/fila.js',
+  'js/resumos.js',
+  'js/tabulacao.js',
+  'js/telas/inicio.js',
+  'js/telas/login.js',
+];
+
+self.addEventListener('install', evento => {
+  evento.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // cache: 'reload' evita copiar versões velhas do cache HTTP do navegador. Qualquer falha cancela a instalação.
+    await Promise.all(ARQUIVOS.map(async a => {
+      const res = await fetch(new Request(a, { cache: 'reload' }));
+      if (!res.ok) throw new Error(`Falha ao guardar ${a}`);
+      await cache.put(a, res);
+    }));
+    // Só avisa a página se já havia versão anterior controlando-a; a troca espera o pedido da página.
+    const clientes = await self.clients.matchAll({ type: 'window' });
+    clientes.forEach(c => c.postMessage({ tipo: 'nova-versao' }));
+  })());
+});
+
+self.addEventListener('activate', evento => {
+  evento.waitUntil((async () => {
+    const nomes = await caches.keys();
+    await Promise.all(nomes.filter(n => n.startsWith('coorte-') && n !== CACHE).map(n => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', evento => {
+  if (evento.data && evento.data.tipo === 'pular-espera') self.skipWaiting();
+});
+
+self.addEventListener('fetch', evento => {
+  const req = evento.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return; // POST da API e outras origens vão direto à rede
+  evento.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const guardado = await cache.match(req, { ignoreSearch: true });
+    if (guardado) return guardado;
+    try {
+      return await fetch(req);
+    } catch (erro) {
+      if (req.mode === 'navigate') {
+        const inicio = await cache.match('index.html');
+        if (inicio) return inicio;
+      }
+      throw erro;
+    }
+  })());
+});
