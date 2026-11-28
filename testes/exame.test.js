@@ -80,3 +80,32 @@ test('pendencias de exame vazio lista os seis avisos; não realizado dispensa o 
   assert.ok(!pendencias(e).includes('Supragengival vazio'));
   assert.ok(!pendencias(e).includes('Subgengival vazio'));
 });
+
+test('finalizarExame: falha ao descartar o rascunho vem marcada etapa "rascunho" e o exame já está na fila', async () => {
+  const e = novoExame({ conta, pacienteNovo, onda: 1 });
+  await salvarRascunho(e);
+  await assert.rejects(finalizarExame(e, { descartarRascunho: async () => { throw new Error('banco travou'); } }),
+    erro => erro.etapa === 'rascunho');
+  assert.equal((await itensDaFila(conta.email)).length, 1);
+  await assert.rejects(finalizarExame(e, { adicionarAFila: async () => { throw new Error('x'); } }), erro => erro.etapa === 'fila');
+  await finalizarExame(e); // repetir não duplica (mesmo idEnvio)
+  assert.equal((await itensDaFila(conta.email)).length, 1);
+});
+
+test('salvarRascunho não sobrescreve rascunho mais novo (instância velha de um exame reaberto)', async () => {
+  const original = novoExame({ conta, pacienteNovo, onda: 1 });
+  await salvarRascunho(original);
+  const velha = structuredClone(await obter('rascunhos', original.idExame)); // tela aberta antes
+  const nova = structuredClone(velha);                                       // exame reaberto
+  await new Promise(r => setTimeout(r, 5));
+  nova.peso = 40;
+  await salvarRascunho(nova);
+  velha.gps = null; // GPS tardio da instância velha
+  await assert.rejects(salvarRascunho(velha), erro => erro.codigo === 'DESATUALIZADO');
+  const guardado = await obter('rascunhos', original.idExame);
+  assert.equal(guardado.peso, 40);
+  assert.equal(guardado.gps, undefined);
+  nova.altura = 150; // a instância atual continua gravando normalmente
+  await salvarRascunho(nova);
+  assert.equal((await obter('rascunhos', original.idExame)).altura, 150);
+});

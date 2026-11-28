@@ -26,16 +26,21 @@ export function render(container, ctxExame) {
   botao.addEventListener('click', async () => {
     botao.disabled = true;
     botao.textContent = 'Enviando…';
+    let rascunhoFicou = false;
     try {
       try { await ctxExame.salvarAgora(); } catch { /* o que vale é a fila */ }
       await ctxExame.travar();
       await finalizarExame(exame);
-    } catch {
-      ctxExame.destravar();
-      ctx.avisar('Não foi possível guardar o exame no aparelho. Ele continua em andamento.', 'erro');
-      botao.disabled = false;
-      botao.textContent = 'Enviar';
-      return;
+    } catch (e) {
+      if (e && e.etapa === 'rascunho') {
+        rascunhoFicou = true; // já está na fila; só sobrou o rascunho
+      } else {
+        ctxExame.destravar();
+        ctx.avisar('Não foi possível guardar o exame no aparelho. Ele continua em andamento; tente enviar de novo.', 'erro');
+        botao.disabled = false;
+        botao.textContent = 'Enviar';
+        return;
+      }
     }
     await ctx.atualizarBarra();
     if (ctx.sinc) {
@@ -44,7 +49,8 @@ export function render(container, ctxExame) {
     let naFila = true;
     try { naFila = (await itensDaFila(ctx.conta.email)).some(i => i.idEnvio === exame.idEnvio); } catch { /* assume na fila */ }
     await ctx.atualizarBarra();
-    ctx.avisar(naFila ? 'Exame guardado. Será enviado quando houver internet.' : 'Exame enviado.', naFila ? 'info' : 'ok');
+    if (rascunhoFicou) ctx.avisar('O exame foi guardado para envio, mas o rascunho não pôde ser removido do aparelho. Você pode descartá-lo depois.', 'erro');
+    else ctx.avisar(naFila ? 'Exame guardado. Será enviado quando houver internet.' : 'Exame enviado.', naFila ? 'info' : 'ok');
     ctx.navegar('inicio');
   });
 }

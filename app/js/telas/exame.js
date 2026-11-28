@@ -57,10 +57,13 @@ export async function render(container, ctx) {
     $estado.className = ok ? 'estado-salvo ok' : 'estado-salvo falha';
     $estado.textContent = ok ? 'Salvo no aparelho ✓' : 'NÃO SALVO NO APARELHO';
   }
+  // Tela já desmontada (o contêiner foi limpo): o estado visível não existe mais.
+  const vivo = () => $estado.isConnected;
   function gravar() {
     clearTimeout(timer);
     timer = null;
     if (travado) return gravando;
+    // Alterações do aluno pendentes ao sair ainda são gravadas; salvarRascunho recusa sobrescrever rascunho mais novo.
     gravando = gravando.then(() => salvarRascunho(exame)).then(() => mostrarEstado(true), () => mostrarEstado(false));
     return gravando;
   }
@@ -76,7 +79,7 @@ export async function render(container, ctx) {
 
   // GPS: uma vez, ao abrir pela primeira vez; nunca bloqueia a tela.
   const gpsPronto = !somenteLeitura && exame.gps === undefined
-    ? capturarLocalizacao().then(g => { alterar(e => { e.gps = g; }); return g; })
+    ? capturarLocalizacao().then(g => { if (vivo()) alterar(e => { e.gps = g; }); return g; })
     : Promise.resolve(exame.gps ?? null);
 
   const ctxExame = {

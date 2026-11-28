@@ -23,9 +23,10 @@ export async function render(container, ctx) {
       await salvarRascunho(exame);
     } catch {
       ctx.avisar('Não foi possível salvar no aparelho. Libere espaço e tente de novo.', 'erro');
-      return;
+      return false;
     }
     ctx.navegar('exame', { idExame: exame.idExame });
+    return true;
   }
 
   function desenharLista() {
@@ -54,7 +55,7 @@ export async function render(container, ctx) {
       const b = e.target.closest('[data-codigo]');
       if (!b) return;
       b.disabled = true;
-      criar({ paciente: dados.pacientes.find(p => p.codigo === b.dataset.codigo) });
+      criar({ paciente: dados.pacientes.find(p => p.codigo === b.dataset.codigo) }).then(ok => { if (!ok) b.disabled = false; });
     });
     container.querySelector('#btn-novo').addEventListener('click', () => { modo = 'novo'; desenhar(); });
     container.querySelector('#btn-cancelar').addEventListener('click', () => ctx.navegar('inicio'));
@@ -87,8 +88,9 @@ export async function render(container, ctx) {
       const pacienteNovo = {};
       ['nome', 'nascimento', 'sexo', 'whatsapp', 'responsavel', 'telefoneResponsavel', 'escola'].forEach(n => { pacienteNovo[n] = campo(n); });
       if (!pacienteNovo.nome || !pacienteNovo.nascimento) return;
-      e.target.querySelector('[type=submit]').disabled = true;
-      criar({ pacienteNovo });
+      const enviar = e.target.querySelector('[type=submit]');
+      enviar.disabled = true;
+      criar({ pacienteNovo }).then(ok => { if (!ok) enviar.disabled = false; });
     });
     const voltar = container.querySelector('#btn-lista');
     if (voltar) voltar.addEventListener('click', () => { modo = 'lista'; desenhar(); });

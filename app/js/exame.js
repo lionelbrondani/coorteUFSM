@@ -49,11 +49,23 @@ export function novoExame({ conta, paciente, pacienteNovo, onda }) {
   };
 }
 
+// Último atualizadoEm que esta instância sabe ter no banco (lido ou gravado por ela).
+const base = new WeakMap();
+
 // `deps.gravar` existe para os testes simularem falha de gravação.
+// Recusa gravar por cima de um rascunho mais novo (instância velha de um exame reaberto).
 export async function salvarRascunho(exame, deps = {}) {
   const gravar = deps.gravar || banco.gravar;
+  if (!base.has(exame)) base.set(exame, exame.atualizadoEm);
+  const guardado = await banco.obter('rascunhos', exame.idExame);
+  if (guardado && guardado.atualizadoEm > base.get(exame)) {
+    const erro = new Error('O rascunho no aparelho é mais novo que esta cópia.');
+    erro.codigo = 'DESATUALIZADO';
+    throw erro;
+  }
   exame.atualizadoEm = new Date().toISOString();
   await gravar('rascunhos', exame);
+  base.set(exame, exame.atualizadoEm);
 }
 
 export const rascunhosDe = email => banco.listarPorEmail('rascunhos', email);
@@ -76,11 +88,18 @@ export function pendencias(exame) {
   return lista;
 }
 
+function marcar(e, etapa) {
+  const erro = e instanceof Error ? e : new Error(String(e));
+  erro.etapa = etapa;
+  return erro;
+}
+
 // Primeiro a fila; o rascunho só some depois. Se a fila falhar, o rascunho fica.
 // `deps.adicionarAFila` existe para os testes simularem falha da fila.
 export async function finalizarExame(exame, deps = {}) {
   const adicionar = deps.adicionarAFila || fila.adicionarAFila;
   const envio = { ...exame, gps: exame.gps === undefined ? null : exame.gps, atualizadoEm: new Date().toISOString() };
-  await adicionar(envio);
-  await descartarRascunho(exame.idExame);
+  // O erro leva `etapa`: 'fila' (nada foi enfileirado) ou 'rascunho' (já está na fila; só o rascunho ficou).
+  try { await adicionar(envio); } catch (e) { throw marcar(e, 'fila'); }
+  try { await (deps.descartarRascunho || descartarRascunho)(exame.idExame); } catch (e) { throw marcar(e, 'rascunho'); }
 }
