@@ -124,7 +124,7 @@ input[type=search], input[type=tel] {
 .supra-abas-arcada { display: none; margin: 8px 0 0; }
 .supra-faixa { margin-top: 10px; }
 .supra-faixa-titulo { font-size: 12px; font-weight: 700; color: var(--suave); margin-bottom: 2px; }
-.supra-metades { display: flex; gap: 8px; }
+.supra-metades { display: flex; flex-direction: column; gap: 4px; }
 .supra-metade { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .supra-dente { min-width: 0; text-align: center; }
 .supra-dente.apagado { opacity: .35; }
@@ -139,6 +139,5 @@ input[type=search], input[type=tel] {
 @media (max-width: 899px) {
   .supra-abas-arcada { display: flex; }
   .supra-arcada.oculta-estreita { display: none; }
-  .supra-metades { flex-direction: column; gap: 4px; }
   .supra-q { height: 52px; }
 }
