@@ -10,8 +10,9 @@ export function criarGasFalso(opcoes = {}) {
   let banco = armazenamento.carregar() || novoBanco();
   const salvar = () => armazenamento.salvar(banco);
   const emails = [];
+  const leituras = []; // cada getValues: { aba, linha, coluna, nLinhas, nColunas }
 
-  function Range(dadosAba, grade, linha, coluna, nLinhas, nColunas) {
+  function Range(dadosAba, grade, linha, coluna, nLinhas, nColunas, nomeAba) {
     if (linha < 1 || coluna < 1 || linha - 1 + nLinhas > grade.linhas || coluna - 1 + nColunas > grade.colunas) {
       throw new Error('The coordinates or dimensions of the range are outside the dimensions of the sheet.');
     }
@@ -20,6 +21,7 @@ export function criarGasFalso(opcoes = {}) {
     };
     return {
       getValues() {
+        leituras.push({ aba: nomeAba, linha, coluna, nLinhas, nColunas });
         const r = [];
         for (let i = 0; i < nLinhas; i++) {
           const l = dadosAba[linha - 1 + i] || [];
@@ -71,10 +73,18 @@ export function criarGasFalso(opcoes = {}) {
       getLastColumn: () => largura(),
       getMaxRows: () => grade().linhas,
       getMaxColumns: () => grade().colunas,
-      getRange: (l, c, nl, nc) => Range(dados(), grade(), l, c, nl || 1, nc || 1),
+      getRange: (l, c, nl, nc) => Range(dados(), grade(), l, c, nl || 1, nc || 1, nome),
+      appendRow(valores) {
+        // Como no Sheets real: vai para depois da última linha com conteúdo e a grade cresce sozinha.
+        if (valores.length > grade().colunas) throw new Error('appendRow: mais colunas que a grade.');
+        dados().push(valores.slice());
+        if (dados().length > grade().linhas) grade().linhas = dados().length;
+        salvar();
+        return this;
+      },
       getDataRange() {
         const n = dados().length;
-        return Range(dados(), grade(), 1, 1, Math.max(n, 1), Math.max(largura(), 1));
+        return Range(dados(), grade(), 1, 1, Math.max(n, 1), Math.max(largura(), 1), nome);
       },
       insertRowsAfter(posicao, quantidade) {
         if (dados().length > posicao) dados().splice(posicao, 0, ...Array.from({ length: quantidade }, () => []));
@@ -168,6 +178,7 @@ export function criarGasFalso(opcoes = {}) {
   const gas = {
     globais: { SpreadsheetApp, PropertiesService, LockService, Utilities, MailApp, ContentService },
     emails,
+    leituras,
     banco: () => banco,
     zerar() { banco = novoBanco(); salvar(); },
     planilhas: () => Object.entries(banco.planilhas).map(([id, p]) => ({ id, nome: p.nome, abas: [...p.ordem] })),

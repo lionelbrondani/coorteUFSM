@@ -83,10 +83,9 @@ function validarEnvio_(envio) {
   });
 }
 
-/** Resultado de um envio já gravado, a partir da cópia bruta e da linha de COLETAS. */
-function resultadoGravado_(idExame, codigoReserva) {
-  const linha = lerTabela_(abaColetas_()).filter(function (x) { return x.idExame === idExame; })[0];
-  return { idExame: idExame, codigoPaciente: linha ? linha.codigoPaciente : codigoReserva, repetido: true };
+/** Resultado de um envio já gravado. O código do paciente vem de quem chama (cópia bruta em Recebidos ou célula de COLETAS). */
+function resultadoGravado_(idExame, codigoPaciente) {
+  return { idExame: idExame, codigoPaciente: codigoPaciente, repetido: true };
 }
 
 /** Número da linha de Recebidos já 'gravado' com este idEnvio (lê só as colunas idEnvio e resultado), ou 0. */
@@ -176,8 +175,9 @@ function receberEnvio_(envio, autor, importacao) {
       }
 
       // (b) Mesmo idExame já em COLETAS, vindo de outro envio.
-      if (lerTabela_(abaColetas_()).some(function (x) { return x.idExame === envio.idExame; })) {
-        const r = resultadoGravado_(envio.idExame, envio.codigoPaciente);
+      const linhaExame = lerColunas_(abaColetas_(), ['idExame']).filter(function (x) { return x.idExame === envio.idExame; })[0];
+      if (linhaExame) {
+        const r = resultadoGravado_(envio.idExame, lerCelula_(abaColetas_(), linhaExame._linha, 'codigoPaciente') || envio.codigoPaciente);
         marcar('repetido');
         return r;
       }

@@ -257,3 +257,47 @@ test('texto que parece fórmula é gravado e lido como texto', () => {
   assert.equal(s.avaliar("textoSeguro_('-5')"), '-5');
   assert.equal(s.avaliar("textoSeguro_('-x')"), "'-x");
 });
+
+test('I6: o servidor cai logo depois de gravar em COLETAS; o reenvio com o mesmo idEnvio não duplica', () => {
+  const { s, aluno, paciente, envio, tabela } = cenario();
+  // Falha só na marcação 'gravado' (passo logo após a escrita em COLETAS); a marcação de erro passa.
+  s.avaliar(`globalThis.__original = atualizarObjeto_;
+    atualizarObjeto_ = function (sh, linha, parcial) {
+      if (parcial.resultado === 'gravado') { atualizarObjeto_ = globalThis.__original; throw new Error('queda simulada'); }
+      return globalThis.__original(sh, linha, parcial);
+    };`);
+  const primeira = s.chamar('enviarExame', { envio: envio() }, aluno.token);
+  assert.equal(primeira.ok, false);
+  assert.equal(tabela('', false).length, 1, 'a linha de COLETAS já foi escrita antes da queda');
+  const segunda = s.chamar('enviarExame', { envio: envio() }, aluno.token);
+  assert.equal(segunda.ok, true);
+  assert.equal(segunda.dados.repetido, true);
+  assert.equal(segunda.dados.codigoPaciente, paciente);
+  assert.equal(tabela('', false).length, 1, 'continua uma só linha em COLETAS');
+  assert.equal(tabela('Recebidos').length, 2);
+});
+
+test('I2: enviar, repetir e sincronizar não leem COLETAS inteira (só colunas necessárias)', () => {
+  const { s, aluno, envio } = cenario();
+  s.chamar('enviarExame', { envio: envio() }, aluno.token);
+  s.chamar('enviarExame', { envio: envio({ idExame: 'EXAME2345ABD', idEnvio: 'envio-0002' }) }, aluno.token);
+  s.gas.leituras.length = 0;
+  s.chamar('enviarExame', { envio: envio() }, aluno.token); // repetição por idEnvio
+  s.chamar('enviarExame', { envio: envio({ idEnvio: 'envio-outro-2' }) }, aluno.token); // mesmo idExame, outro envio
+  s.chamar('sincronizar', {}, aluno.token);
+  const coletas = s.gas.leituras.filter(l => l.aba === 'Coletas');
+  assert.ok(coletas.some(l => l.linha === 2 && l.nLinhas === 2 && l.nColunas === 1), 'a coluna idExame foi lida');
+  // Só o cabeçalho (1 linha) pode ser largo; os dados são lidos coluna a coluna.
+  assert.deepEqual(coletas.filter(l => l.nLinhas > 1 && l.nColunas > 1), [], 'nenhuma leitura de bloco largo em COLETAS');
+  assert.ok(coletas.filter(l => l.linha === 2).length <= 12);
+});
+
+test('I3: o Log recebe linhas novas sem sobrescrever e a grade cresce', () => {
+  const { s, tabela } = cenario();
+  const antes = tabela('Log').length;
+  for (let i = 0; i < 1100; i++) s.avaliar(`registrar_('U', 'teste', 'alvo${i}', '')`);
+  const log = tabela('Log');
+  assert.equal(log.length, antes + 1100);
+  assert.equal(new Set(log.map(l => l.alvo)).size >= 1100, true);
+  assert.equal(log[log.length - 1].alvo, 'alvo1099');
+});

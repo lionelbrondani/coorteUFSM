@@ -96,6 +96,29 @@ function lerTabela_(sh) {
   return saida;
 }
 
+/** Só as colunas pedidas (por nome no cabeçalho), como objetos de texto com `_linha`. Para abas largas como COLETAS. */
+function lerColunas_(sh, nomes) {
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const cab = cabecalhoDe_(sh);
+  const blocos = nomes.map(function (nome) {
+    const c = cab.indexOf(nome);
+    return c < 0 ? null : sh.getRange(2, c + 1, n - 1, 1).getValues();
+  });
+  const saida = [];
+  for (let i = 0; i < n - 1; i++) {
+    const o = { _linha: i + 2 };
+    let vazia = true;
+    nomes.forEach(function (nome, k) {
+      const v = blocos[k] ? texto_(blocos[k][i][0]) : '';
+      if (v !== '') vazia = false;
+      o[nome] = v;
+    });
+    if (!vazia) saida.push(o);
+  }
+  return saida;
+}
+
 /** Texto vindo de fora nunca pode virar fórmula no Sheets: o apóstrofo inicial marca texto e não volta em getValues. */
 function textoSeguro_(v) {
   const t = texto_(v);
