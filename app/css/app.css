@@ -207,3 +207,14 @@ input[type=search], input[type=tel] {
 .icdas-desc { min-height: 54px; font-size: 13px; color: var(--suave); }
 .icdas-folha-rodape { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .icdas-folha-rodape button { min-height: 48px; }
+
+/* Meus exames */
+.lista-exames .item-exame { flex-wrap: wrap; }
+.item-exame-corpo { flex: 1; min-width: 0; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: 6px 0; min-height: 44px; display: grid; gap: 4px; }
+.selo { display: inline-block; justify-self: start; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.selo-ok { background: #d9f2de; color: #14532d; }
+.selo-espera { background: #fdf0c4; color: #713f12; }
+.selo-erro { background: #fbd9d9; color: #7f1d1d; }
+.resumo-indices { flex-basis: 100%; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.resumo-indices dt { font-weight: 600; }
+.resumo-indices dd { margin: 0; }

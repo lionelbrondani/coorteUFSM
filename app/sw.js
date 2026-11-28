@@ -18,6 +18,7 @@ const ARQUIVOS = [
   'js/odontograma.js',
   'js/fila.js',
   'js/gps.js',
+  'js/meus-exames.js',
   'js/periograma.js',
   'js/resumos.js',
   'js/supra.js',
@@ -32,6 +33,7 @@ const ARQUIVOS = [
   'js/telas/exame.js',
   'js/telas/inicio.js',
   'js/telas/login.js',
+  'js/telas/meus-exames.js',
   'js/util.js',
 ];
 

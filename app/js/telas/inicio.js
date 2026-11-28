@@ -1,18 +1,10 @@
 // Tela inicial: atalhos, contador de exames, rascunhos, cópia de segurança e saída.
-import { itensDaFila, dadosSincronizados, gerarBackup } from '../fila.js';
+import { gerarBackup } from '../fila.js';
+import { contarMeusExames } from '../meus-exames.js';
 import { listarPorEmail } from '../db.js';
 import { sair } from '../auth.js';
 import { esc } from '../util.js';
 
-
-// N = exames já no servidor + fila; M = os dessa lista cuja data começa com o ano da onda.
-export function contarExames(dados, itensFila) {
-  const enviados = (dados && dados.meusExames) || [];
-  const todos = [...enviados, ...itensFila.map(i => i.envio || {})];
-  const onda = dados && dados.onda ? String(dados.onda) : '';
-  const naOnda = onda ? todos.filter(e => String(e.dataExame || '').startsWith(onda)).length : 0;
-  return { total: todos.length, naOnda };
-}
 
 export function baixarArquivo(nome, conteudo) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }));
@@ -27,10 +19,9 @@ export function baixarArquivo(nome, conteudo) {
 
 export async function render(container, ctx) {
   const { conta } = ctx;
-  const [dados, fila, rascunhos] = await Promise.all([
-    dadosSincronizados(conta.email), itensDaFila(conta.email), listarPorEmail('rascunhos', conta.email),
+  const [{ total, naOnda }, rascunhos] = await Promise.all([
+    contarMeusExames(conta.email), listarPorEmail('rascunhos', conta.email),
   ]);
-  const { total, naOnda } = contarExames(dados, fila);
   const professor = conta.perfil === 'professor';
 
   container.innerHTML = `
