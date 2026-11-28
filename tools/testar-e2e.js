@@ -13,7 +13,7 @@ import { carregarServidor } from './carregar-servidor.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arquivoBanco = path.join(raiz, 'test-results', 'banco-e2e.json');
-const LIMITE_TOTAL_MS = 150000;
+const LIMITE_TOTAL_MS = Number(process.env.E2E_TIMEOUT_MS) || 150000;
 
 const EMAIL_PROF = 'professor@e2e.teste';
 const EMAIL_ALUNO = 'aluno@e2e.teste';
@@ -71,13 +71,15 @@ async function aguardarServidor(base, processo) {
 }
 
 async function principal() {
+  let temporizador = null;
+  let acabou = false; // depois do estouro, o corpo não deve deixar processos novos para trás
   let servidor = null;
   let navegador = null;
   const encerrar = () => {
     try { if (servidor && servidor.exitCode === null) servidor.kill(); } catch { /* já encerrado */ }
   };
 
-  try {
+  const corpo = async () => {
     // 1. Banco limpo, professor (com o servidor parado) e depois o servidor.
     mkdirSync(path.dirname(arquivoBanco), { recursive: true });
     rmSync(arquivoBanco, { force: true });
@@ -92,6 +94,7 @@ async function principal() {
     const base = `http://127.0.0.1:${porta}`;
     servidor = spawn(process.execPath, ['tools/servidor-local.js'], { cwd: raiz, env: { ...env, PORT: String(porta) }, stdio: 'ignore' });
     await aguardarServidor(base, servidor);
+    if (acabou) throw new Error('encerrado');
 
     const prof = await apiOk(base, 'ativarConta', { email: EMAIL_PROF, codigo: codigoProf, senhaDerivada: derivar(EMAIL_PROF, SENHA_PROF) });
     const aluno = await apiOk(base, 'criarUsuario', { nome: 'Aluno E2E', email: EMAIL_ALUNO, perfil: 'aluno' }, prof.token);
@@ -99,6 +102,7 @@ async function principal() {
     passo(1, `servidor em ${base} com banco limpo; professor e aluno criados`);
 
     navegador = await chromium.launch({ channel: 'msedge', headless: true });
+    if (acabou) { await navegador.close(); throw new Error('encerrado'); }
     const contexto = await navegador.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'allow' });
     contexto.setDefaultTimeout(15000);
     let pagina = await contexto.newPage();
@@ -254,19 +258,21 @@ async function principal() {
 
     assert.deepEqual(errosPagina, [], 'Erros de JavaScript na página: ' + errosPagina.join(' | '));
     console.log('E2E OK');
+  };
+  try {
+    const estouro = new Promise((_, rejeitar) => {
+      temporizador = setTimeout(() => rejeitar(new Error(`tempo esgotado (${LIMITE_TOTAL_MS / 1000} s)`)), LIMITE_TOTAL_MS);
+    });
+    await Promise.race([corpo(), estouro]);
   } finally {
+    acabou = true;
+    clearTimeout(temporizador);
     try { if (navegador) await navegador.close(); } catch { /* já fechado */ }
     encerrar();
   }
 }
 
-const limite = setTimeout(() => {
-  console.error(`E2E FALHOU: tempo esgotado (${LIMITE_TOTAL_MS / 1000} s).`);
-  process.exit(1);
-}, LIMITE_TOTAL_MS);
-
-principal().then(() => { clearTimeout(limite); process.exit(0); }, e => {
-  clearTimeout(limite);
+principal().then(() => process.exit(0), e => {
   console.error('E2E FALHOU:', e && e.stack ? e.stack : e);
   process.exit(1);
 });

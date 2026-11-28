@@ -67,14 +67,20 @@ function primeiroProfessor() {
 }
 ```
 
-Anote o **código de acesso** de 8 caracteres que aparece no registro de execução (parte de baixo da tela). Ele vale 7 dias e só pode ser usado uma vez. Depois apague esse arquivo auxiliar (ele não deve ir para o git; se o `clasp push` o recriar, remova-o de novo). No aplicativo, use "Primeiro acesso" com esse código e crie sua senha. Depois, na "Área do professor", crie as contas dos alunos: cada um recebe o código por e-mail.
+Anote o **código de acesso** de 8 caracteres que aparece no registro de execução (parte de baixo da tela). Ele vale 7 dias e só pode ser usado uma vez. Esse arquivo auxiliar existe só no editor: o próximo `clasp push` substitui os arquivos do editor pelos da sua pasta e, portanto, o remove (ele não é recriado). Se precisar dele de novo, crie-o outra vez. No aplicativo, use "Primeiro acesso" com esse código e crie sua senha. Depois, na "Área do professor", crie as contas dos alunos: cada um recebe o código por e-mail.
 
 ### 7. Publicar o aplicativo no GitHub Pages
 
 1. Crie um repositório **público** no GitHub (o Pages gratuito exige repositório público).
-2. No terminal: `git remote add origin <endereço do repositório>` e `git push -u origin HEAD`.
-3. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. Aguarde a aba **Actions** ficar verde. O endereço do aplicativo aparece em Settings → Pages.
+2. No terminal, na pasta do projeto, guarde tudo (inclusive o link `/exec` que você colou em `app/js/config.js` no passo 4; sem isso o aplicativo publicado não encontra o servidor):
+   ```
+   git add -A
+   git commit -m "Primeira publicação"
+   ```
+   Se aparecer "not a git repository", a pasta ainda não é um repositório: rode antes `git init` e depois repita os dois comandos acima. Se o Git pedir seu nome e e-mail, rode `git config user.name "Seu Nome"` e `git config user.email "seu-email@gmail.com"` e repita.
+3. Ligue a pasta ao repositório do GitHub e envie: `git remote add origin <endereço do repositório>` (se já existir um `origin`, use `git remote set-url origin <endereço>`), depois `git push -u origin HEAD`.
+4. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+5. Aguarde a aba **Actions** ficar verde. O endereço do aplicativo aparece em Settings → Pages.
 
 Só a pasta `app/` é publicada. As pastas `ref/`, `servidor/gerado/` e o arquivo `.clasp.json` ficam fora do repositório.
 
@@ -102,7 +108,7 @@ A cada mudança no aplicativo (qualquer arquivo dentro de `app/`):
 1. Mude o número da versão **nos dois lugares, iguais**: `CONFIG.versao` em `app/js/config.js` e `VERSAO` em `app/sw.js`. (O teste `testes/sw.test.js` falha se forem diferentes.)
 2. Rode `npm run montar && clasp push`.
 3. No editor do Apps Script: **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**.
-4. Rode `git push` para publicar no Pages.
+4. Guarde e publique: `git add -A`, `git commit -m "Versão 1.0.1"` (com o número da nova versão) e `git push`. Sem o `commit`, a mudança não chega ao Pages.
 
 Os tablets mostram "Nova versão disponível" e o aluno toca em **Atualizar**.
 
@@ -114,7 +120,7 @@ Os tablets mostram "Nova versão disponível" e o aluno toca em **Atualizar**.
 
 Faça estas três conferências uma vez, logo depois de implantar:
 
-- **a) Nome começando com "="**: cadastre um paciente provisório com nome `=teste` e envie o exame. Na planilha de pacientes, a célula do nome deve mostrar exatamente `=teste`, sem apóstrofo na frente e sem ser lida como fórmula.
+- **a) Nome começando com "="**: cadastre um paciente provisório com nome `=teste` e envie o exame. Na planilha "Coorte · Sistema", aba "Pacientes", a célula do nome deve mostrar exatamente `=teste`, sem apóstrofo na frente e sem ser lida como fórmula.
 - **b) Um exame de verdade**: envie um exame e confira que a linha apareceu em `COLETAS` e que, na aba `Recebidos`, o resultado é `gravado`.
 - **c) Modo avião**: faça o teste de campo do passo 9.
 
