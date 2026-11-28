@@ -11,6 +11,7 @@ const ARQUIVOS = [
   'js/api.js',
   'js/app.js',
   'js/auth.js',
+  'js/backup.js',
   'js/config.js',
   'js/db.js',
   'js/esquema.js',
@@ -34,6 +35,7 @@ const ARQUIVOS = [
   'js/telas/inicio.js',
   'js/telas/login.js',
   'js/telas/meus-exames.js',
+  'js/telas/professor.js',
   'js/util.js',
 ];
 
