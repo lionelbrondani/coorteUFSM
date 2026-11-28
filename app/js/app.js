@@ -7,7 +7,8 @@ import { pedirPersistencia } from './db.js';
 const TELAS = {
   login: () => import('./telas/login.js'),
   inicio: () => import('./telas/inicio.js'),
-  'novo-exame': () => import('./telas/novo-exame.js'),
+  'novo-exame': () => import('./telas/escolher-paciente.js'),
+  exame: () => import('./telas/exame.js'),
   'meus-exames': () => import('./telas/meus-exames.js'),
   professor: () => import('./telas/professor.js'),
 };
@@ -38,7 +39,7 @@ function atualizarRede() {
 }
 
 function montarContexto(parametros) {
-  return { conta: estado.conta, navegar, sinc: estado.sinc, avisar, parametros: parametros || {}, entrou, saiu };
+  return { conta: estado.conta, navegar, sinc: estado.sinc, avisar, parametros: parametros || {}, entrou, saiu, atualizarBarra };
 }
 
 export async function navegar(nome, parametros) {

@@ -84,3 +84,33 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); outl
 .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; }
 .rodape-inicio { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Exame */
+input[type=search], input[type=tel] {
+  width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 16px; color: inherit;
+  background: #fff; border: 1px solid var(--borda); border-radius: 10px; -webkit-appearance: none; appearance: none;
+}
+.acoes-linha { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.exame-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
+.estado-salvo { font-weight: 700; font-size: 14px; color: var(--suave); }
+.estado-salvo.ok { color: var(--nao); }
+.estado-salvo.falha { color: #fff; background: #d62828; padding: 6px 10px; border-radius: 8px; }
+.abas-exame { overflow-x: auto; margin-bottom: 0; padding-bottom: 4px; }
+.abas-exame button { flex: 0 0 auto; padding: 0 14px; white-space: nowrap; }
+.nao-realizado { padding-top: 10px; padding-bottom: 10px; }
+.quadrantes { display: grid; gap: 14px; }
+@media (min-width: 700px) { .quadrantes { grid-template-columns: 1fr 1fr; } }
+.dentes-linha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.dente { min-height: 64px; padding: 4px 2px; border-radius: 10px; border: 2px solid var(--borda); background: #fff; display: grid; align-content: center; gap: 2px; cursor: pointer; }
+.dente-num { font-weight: 800; font-size: 16px; }
+.dente-rotulo { font-size: 10.5px; line-height: 1.1; }
+.dente-p { background: var(--nao-fundo); border-color: var(--nao); }
+.dente-a { background: #eceff3; border-color: #8b95a3; color: #6b7482; }
+.dente-a .dente-num { text-decoration: line-through; }
+.dente-d { background: #fff4cf; border-color: #d99a00; }
+.dente-x { background: var(--sim-fundo); border-color: var(--sim); }
+.tabela-resumo { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.tabela-resumo th { text-align: left; font-weight: 600; color: var(--suave); }
+.tabela-resumo th, .tabela-resumo td { padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+.pendencias { margin: 6px 0 0; padding-left: 20px; }
+.ok-texto { color: var(--nao); font-weight: 700; }

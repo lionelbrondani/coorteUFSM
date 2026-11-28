@@ -2,8 +2,8 @@
 import { itensDaFila, dadosSincronizados, gerarBackup } from '../fila.js';
 import { listarPorEmail } from '../db.js';
 import { sair } from '../auth.js';
+import { esc } from '../util.js';
 
-const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // N = exames já no servidor + fila; M = os dessa lista cuja data começa com o ano da onda.
 export function contarExames(dados, itensFila) {
@@ -54,7 +54,7 @@ export async function render(container, ctx) {
 
   container.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ctx.navegar(b.dataset.ir)));
   container.querySelectorAll('[data-continuar]').forEach(b =>
-    b.addEventListener('click', () => ctx.navegar('novo-exame', { idExame: b.dataset.continuar })));
+    b.addEventListener('click', () => ctx.navegar('exame', { idExame: b.dataset.continuar })));
   container.querySelector('#btn-backup').addEventListener('click', async () => {
     try {
       const { nomeArquivo, conteudo } = await gerarBackup(conta.email);

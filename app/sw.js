@@ -14,11 +14,19 @@ const ARQUIVOS = [
   'js/config.js',
   'js/db.js',
   'js/esquema.js',
+  'js/exame.js',
   'js/fila.js',
+  'js/gps.js',
   'js/resumos.js',
   'js/tabulacao.js',
+  'js/telas/escolher-paciente.js',
+  'js/telas/exame-dentes.js',
+  'js/telas/exame-identificacao.js',
+  'js/telas/exame-revisar.js',
+  'js/telas/exame.js',
   'js/telas/inicio.js',
   'js/telas/login.js',
+  'js/util.js',
 ];
 
 self.addEventListener('install', evento => {

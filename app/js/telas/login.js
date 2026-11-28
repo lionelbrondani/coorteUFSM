@@ -1,8 +1,8 @@
 // Tela de entrada: aba "Entrar" (online, com volta para offline) e aba "Primeiro acesso".
 import { ativarConta, entrarOnline, entrarOffline } from '../auth.js';
 import { listar } from '../db.js';
+import { esc } from '../util.js';
 
-const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const MENSAGENS = {
   NEGADO: 'E-mail ou senha incorretos.',
