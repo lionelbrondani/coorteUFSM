@@ -171,3 +171,39 @@ input[type=search], input[type=tel] {
 .sub-tecla.principal { background: var(--azul-claro); font-size: 28px; }
 .sub-tecla.ss { border-color: var(--ss); background: var(--ss); color: #fff; }
 .sub-tecla:active { filter: brightness(.9); }
+
+/* ---------- Aba ICDAS ---------- */
+.icdas-arcada { margin-bottom: 14px; }
+.icdas-arcada-titulo { font-size: 12px; font-weight: 700; color: var(--suave); margin-bottom: 2px; }
+.icdas-metades { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 1000px) { .icdas-metades { grid-template-columns: 1fr 1fr; } }
+.icdas-metade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.icdas-dente { min-width: 0; display: grid; justify-items: center; gap: 2px; }
+.icdas-dente.apagado { opacity: .3; pointer-events: none; }
+.icdas-num { font-weight: 800; font-size: 13px; line-height: 1.3; }
+.icdas-desenho { width: 100%; }
+.dente-svg { width: 100%; aspect-ratio: 1 / 1; display: block; overflow: visible; }
+.dente-svg .face { fill: #fff; stroke: #2b3440; stroke-width: 2.4; stroke-linejoin: round; cursor: pointer; }
+.dente-svg .face.selecionada { stroke: #f08c00; stroke-width: 5; }
+.dente-svg text { pointer-events: none; font-family: inherit; font-weight: 800; }
+.icdas-rodape { margin-top: 12px; padding: 12px; text-align: center; font-weight: 800; background: var(--azul-claro); color: var(--azul-escuro); border-radius: 10px; }
+.icdas-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 32, .45); }
+.icdas-folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 640px; max-height: 92vh; margin: 0 auto; overflow: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); }
+.icdas-folha-topo { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.icdas-folha-topo > div { flex: 1; min-width: 0; }
+.icdas-folha-titulo { font-size: 18px; font-weight: 800; }
+.icdas-corpo { display: grid; gap: 12px; }
+@media (min-width: 560px) { .icdas-corpo { grid-template-columns: 170px minmax(0, 1fr); align-items: start; } }
+.icdas-editor-dente { width: 160px; margin: 0 auto; }
+.icdas-campos { display: grid; gap: 8px; min-width: 0; }
+.icdas-rotulo { font-size: 13px; font-weight: 600; color: var(--suave); }
+.icdas-chips { display: grid; gap: 6px; }
+.icdas-chips.c7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.icdas-chips.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.icdas-chips.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chip { min-height: 48px; padding: 0 6px; border-radius: 10px; cursor: pointer; border: 1px solid var(--borda); background: #fff; font-weight: 700; touch-action: manipulation; }
+.chip.on { background: var(--azul); border-color: var(--azul); color: #fff; }
+.chip:disabled { opacity: .4; cursor: default; }
+.icdas-desc { min-height: 54px; font-size: 13px; color: var(--suave); }
+.icdas-folha-rodape { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.icdas-folha-rodape button { min-height: 48px; }
