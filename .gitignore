@@ -1,0 +1,5 @@
+node_modules/
+ref/
+servidor/gerado/
+.clasp.json
+test-results/
