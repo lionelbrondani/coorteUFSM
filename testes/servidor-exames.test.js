@@ -89,7 +89,7 @@ test('formatos inválidos → DADOS e ficam em Recebidos', () => {
     { idExame: 'curto' }, { idExame: 'EXAME2345A0' }, { idEnvio: 'a b' }, { idEnvio: 'abc' },
     { dataExame: '2026-02-30' }, { dataExame: '28/11/2026' }, { codigoPaciente: 'abcd-2345' },
     { codigoPaciente: PROVISORIO, pacienteNovo: null }, { codigoPaciente: PROVISORIO, pacienteNovo: { nome: 'X' } },
-    { codigoPaciente: 'ZZZZ-ZZZZ' },
+    { codigoPaciente: 'ZZZZ-ZZZZ' }, { codigoPaciente: 'ZZZZ-ZZZZ', pacienteNovo: NOVO },
     { dentes: Object.assign({}, envio().dentes, { 16: 'q' }) },
     { supra: { ipv: { '16_V_D': 2 }, isg: {}, frp: {} } },
     { icdas: { 16: { O: { s: '7', a: '', r: '' } } } },
@@ -227,4 +227,33 @@ test('importarBackup respeita a regra de data do usuário desativado', () => {
   ] }, prof.token);
   assert.equal(r.dados.resultados.map(x => x.ok).join(), 'true,false');
   assert.equal(tabela('', false).length, 1);
+});
+
+test('pacienteNovo com código comum → DADOS e nenhum paciente criado', () => {
+  const { s, aluno, envio, tabela } = cenario();
+  const antes = tabela('Pacientes').length;
+  assert.equal(s.chamar('enviarExame', { envio: envio({ codigoPaciente: 'ZZZZ-ZZZZ', pacienteNovo: NOVO }) }, aluno.token).codigo, 'DADOS');
+  assert.equal(tabela('Pacientes').length, antes);
+});
+
+test('face ICDAS só com restauração (s vazio) é aceita', () => {
+  const { s, aluno, envio, tabela } = cenario();
+  const r = s.chamar('enviarExame', { envio: envio({ icdas: { 16: { O: { s: '', a: '', r: 'RC' } } } }) }, aluno.token);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const l = tabela('', false)[0];
+  assert.equal(l.REST_16_O, 'RC');
+  assert.equal(l.ICDAS_16_O, '');
+});
+
+test('texto que parece fórmula é gravado e lido como texto', () => {
+  const { s, aluno, envio, tabela } = cenario();
+  const nome = '=HYPERLINK("x")';
+  const r = s.chamar('enviarExame', { envio: envio({ codigoPaciente: PROVISORIO, pacienteNovo: Object.assign({}, NOVO, { nome }), examinador: '+cmd', anotador: "'a" }) }, aluno.token);
+  assert.equal(r.ok, true);
+  assert.equal(tabela('Pacientes').find(x => x.codigo === PROVISORIO).nome, nome);
+  assert.equal(tabela('', false)[0].examinador, '+cmd');
+  assert.equal(tabela('', false)[0].anotador, "'a");
+  assert.equal(s.avaliar("abaSistema_('Pacientes').getRange(1,1,3,3).getValues()").flat().includes(nome), true);
+  assert.equal(s.avaliar("textoSeguro_('-5')"), '-5');
+  assert.equal(s.avaliar("textoSeguro_('-x')"), "'-x");
 });

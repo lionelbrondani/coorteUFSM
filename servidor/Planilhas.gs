@@ -96,12 +96,18 @@ function lerTabela_(sh) {
   return saida;
 }
 
+/** Texto vindo de fora nunca pode virar fórmula no Sheets: o apóstrofo inicial marca texto e não volta em getValues. */
+function textoSeguro_(v) {
+  const t = texto_(v);
+  return /^(['=+@]|-(D|$))/.test(t) ? "'" + t : t;
+}
+
 /** Acrescenta uma linha pela posição do cabeçalho, como texto puro (códigos como "0123" não viram número). */
 function acrescentarObjeto_(sh, obj) {
   const cab = cabecalhoDe_(sh);
   const linha = sh.getLastRow() + 1;
   garantirGrade_(sh, linha, cab.length);
-  sh.getRange(linha, 1, 1, cab.length).setNumberFormat('@').setValues([cab.map(function (c) { return texto_(obj[c]); })]);
+  sh.getRange(linha, 1, 1, cab.length).setNumberFormat('@').setValues([cab.map(function (c) { return textoSeguro_(obj[c]); })]);
   return linha;
 }
 
@@ -109,7 +115,8 @@ function atualizarObjeto_(sh, numeroLinha, parcial) {
   const cab = cabecalhoDe_(sh);
   const atual = sh.getRange(numeroLinha, 1, 1, cab.length).getValues()[0];
   const nova = cab.map(function (c, j) {
-    return Object.prototype.hasOwnProperty.call(parcial, c) ? texto_(parcial[c]) : atual[j];
+    if (Object.prototype.hasOwnProperty.call(parcial, c)) return textoSeguro_(parcial[c]);
+    return typeof atual[j] === 'string' ? textoSeguro_(atual[j]) : atual[j];
   });
   sh.getRange(numeroLinha, 1, 1, cab.length).setNumberFormat('@').setValues([nova]);
 }

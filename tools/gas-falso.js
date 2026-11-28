@@ -24,7 +24,11 @@ export function criarGasFalso(opcoes = {}) {
         for (let i = 0; i < nLinhas; i++) {
           const l = dadosAba[linha - 1 + i] || [];
           const v = [];
-          for (let j = 0; j < nColunas; j++) v.push(l[coluna - 1 + j] == null ? '' : l[coluna - 1 + j]);
+          for (let j = 0; j < nColunas; j++) {
+            const x = l[coluna - 1 + j];
+            // Como o Sheets real: o apóstrofo inicial é só marcador de texto e não volta na leitura.
+            v.push(x == null ? '' : typeof x === 'string' && x.charAt(0) === "'" ? x.slice(1) : x);
+          }
           r.push(v);
         }
         return r;

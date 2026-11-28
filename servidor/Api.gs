@@ -54,15 +54,22 @@ function despachar_(e) {
   return def.fn(pedido.dados || {}, usuario);
 }
 
-function respostaDeErro_(err) {
+/** { codigo, mensagem, definitivo, interno } de um erro lançado por erro_(); qualquer outro erro é INTERNO. */
+function detalheDoErro_(err) {
   const msg = String(err && err.message ? err.message : err);
   if (msg.indexOf('COORTE:') === 0) {
     try {
       const o = JSON.parse(msg.slice(7));
-      return { ok: false, codigo: o.codigo, mensagem: o.mensagem, definitivo: o.definitivo };
+      return { codigo: o.codigo, mensagem: o.mensagem, definitivo: o.definitivo, interno: false };
     } catch (x) { /* cai no erro interno */ }
   }
-  registrar_('', 'erro', 'INTERNO', msg);
+  return { codigo: 'INTERNO', mensagem: msg, definitivo: false, interno: true };
+}
+
+function respostaDeErro_(err) {
+  const d = detalheDoErro_(err);
+  if (!d.interno) return { ok: false, codigo: d.codigo, mensagem: d.mensagem, definitivo: d.definitivo };
+  registrar_('', 'erro', 'INTERNO', d.mensagem);
   return { ok: false, codigo: 'INTERNO', mensagem: 'Erro interno do servidor.', definitivo: false };
 }
 
