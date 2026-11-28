@@ -32,6 +32,12 @@ function planilhaColetas_() {
   });
 }
 
+/** As duas planilhas existem (criadas na primeira chamada). */
+function garantirPlanilhas_() {
+  planilhaSistema_();
+  planilhaColetas_();
+}
+
 function abaSistema_(nome) { return planilhaSistema_().getSheetByName(nome); }
 function abaColetas_() { return planilhaColetas_().getSheetByName(ABA_COLETAS); }
 
@@ -53,7 +59,14 @@ function abrirOuCriar_(chave, titulo, iniciar) {
   }
 }
 
+/** Uma aba nova tem 1000 linhas x 26 colunas; escrever fora da grade falha. Cresce antes de escrever. */
+function garantirGrade_(sh, linhas, colunas) {
+  if (sh.getMaxColumns() < colunas) sh.insertColumnsAfter(sh.getMaxColumns(), colunas - sh.getMaxColumns());
+  if (sh.getMaxRows() < linhas) sh.insertRowsAfter(sh.getMaxRows(), linhas - sh.getMaxRows());
+}
+
 function prepararAba_(sh, colunas) {
+  garantirGrade_(sh, 1, colunas.length);
   sh.getRange(1, 1, 1, colunas.length).setNumberFormat('@').setValues([colunas]).setFontWeight('bold');
   sh.setFrozenRows(1);
 }
@@ -87,6 +100,7 @@ function lerTabela_(sh) {
 function acrescentarObjeto_(sh, obj) {
   const cab = cabecalhoDe_(sh);
   const linha = sh.getLastRow() + 1;
+  garantirGrade_(sh, linha, cab.length);
   sh.getRange(linha, 1, 1, cab.length).setNumberFormat('@').setValues([cab.map(function (c) { return texto_(obj[c]); })]);
   return linha;
 }
@@ -105,5 +119,6 @@ function garantirColunas_(sh, colunas) {
   const cab = cabecalhoDe_(sh);
   const faltam = colunas.filter(function (c) { return cab.indexOf(c) < 0; });
   if (!faltam.length) return;
+  garantirGrade_(sh, 1, cab.length + faltam.length);
   sh.getRange(1, cab.length + 1, 1, faltam.length).setNumberFormat('@').setValues([faltam]).setFontWeight('bold');
 }

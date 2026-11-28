@@ -1,8 +1,11 @@
 /* Rota única do app da Web: doPost recebe { acao, token, dados } e devolve sempre JSON.
-   Cada arquivo de ação registra as suas em ACOES: ACOES.nome = { fn, publica, perfil }.
-   Este arquivo precisa ser carregado antes dos que acrescentam ações. */
+   O Apps Script não garante a ordem de carga dos arquivos: nenhum código de nível superior pode ler
+   valores de outro arquivo. Por isso as ações ficam em acoes_(), resolvida a cada pedido.
+   Cada tarefa acrescenta as suas ali: nome: { fn, publica, perfil }. */
 
-const ACOES = {};
+function acoes_() {
+  return {};
+}
 
 function doGet() {
   return json_({ ok: true, servico: 'coorte' });
@@ -11,6 +14,7 @@ function doGet() {
 function doPost(e) {
   let resposta;
   try {
+    garantirPlanilhas_();
     resposta = { ok: true, dados: despachar_(e) };
   } catch (err) {
     resposta = respostaDeErro_(err);
@@ -26,7 +30,8 @@ function despachar_(e) {
     pedido = null;
   }
   if (!pedido || typeof pedido !== 'object') erro_('DADOS', 'Pedido inválido.');
-  const def = Object.prototype.hasOwnProperty.call(ACOES, pedido.acao) ? ACOES[pedido.acao] : null;
+  const acoes = acoes_();
+  const def = Object.prototype.hasOwnProperty.call(acoes, pedido.acao) ? acoes[pedido.acao] : null;
   if (!def) erro_('DADOS', 'Ação desconhecida.');
   let usuario = null;
   if (!def.publica) {

@@ -11,7 +11,10 @@ export function criarGasFalso(opcoes = {}) {
   const salvar = () => armazenamento.salvar(banco);
   const emails = [];
 
-  function Range(dadosAba, linha, coluna, nLinhas, nColunas) {
+  function Range(dadosAba, grade, linha, coluna, nLinhas, nColunas) {
+    if (linha < 1 || coluna < 1 || linha - 1 + nLinhas > grade.linhas || coluna - 1 + nColunas > grade.colunas) {
+      throw new Error('The coordinates or dimensions of the range are outside the dimensions of the sheet.');
+    }
     const garantir = () => {
       while (dadosAba.length < linha - 1 + nLinhas) dadosAba.push([]);
     };
@@ -46,12 +49,15 @@ export function criarGasFalso(opcoes = {}) {
 
   function Sheet(ss, nome) {
     const dados = () => ss.abas[nome];
+    const grade = () => ss.grade[nome];
     const largura = () => dados().reduce((m, l) => Math.max(m, l.length), 0);
     return {
       getName: () => nome,
       setName(novo) {
         ss.abas[novo] = ss.abas[nome];
+        ss.grade[novo] = ss.grade[nome];
         delete ss.abas[nome];
+        delete ss.grade[nome];
         ss.ordem[ss.ordem.indexOf(nome)] = novo;
         nome = novo;
         salvar();
@@ -59,12 +65,21 @@ export function criarGasFalso(opcoes = {}) {
       },
       getLastRow: () => dados().length,
       getLastColumn: () => largura(),
-      getRange: (l, c, nl, nc) => Range(dados(), l, c, nl || 1, nc || 1),
+      getMaxRows: () => grade().linhas,
+      getMaxColumns: () => grade().colunas,
+      getRange: (l, c, nl, nc) => Range(dados(), grade(), l, c, nl || 1, nc || 1),
       getDataRange() {
         const n = dados().length;
-        return Range(dados(), 1, 1, Math.max(n, 1), Math.max(largura(), 1));
+        return Range(dados(), grade(), 1, 1, Math.max(n, 1), Math.max(largura(), 1));
+      },
+      insertRowsAfter(posicao, quantidade) {
+        if (dados().length > posicao) dados().splice(posicao, 0, ...Array.from({ length: quantidade }, () => []));
+        grade().linhas += quantidade;
+        salvar();
+        return this;
       },
       insertColumnsAfter(posicao, quantidade) {
+        grade().colunas += quantidade;
         dados().forEach(l => { if (l.length > posicao) l.splice(posicao, 0, ...Array(quantidade).fill('')); });
         salvar();
         return this;
@@ -85,6 +100,7 @@ export function criarGasFalso(opcoes = {}) {
       getSheetByName: n => (ss.abas[n] ? Sheet(ss, n) : null),
       insertSheet(n) {
         ss.abas[n] = [];
+        ss.grade[n] = { linhas: 1000, colunas: 26 };
         ss.ordem.push(n);
         salvar();
         return Sheet(ss, n);
@@ -95,7 +111,7 @@ export function criarGasFalso(opcoes = {}) {
   const SpreadsheetApp = {
     create(nome) {
       const id = 'planilha-falsa-' + banco.proximoId++;
-      banco.planilhas[id] = { nome, abas: { 'Página1': [] }, ordem: ['Página1'] };
+      banco.planilhas[id] = { nome, abas: { 'Página1': [] }, grade: { 'Página1': { linhas: 1000, colunas: 26 } }, ordem: ['Página1'] };
       salvar();
       return Spreadsheet(id);
     },

@@ -24,7 +24,7 @@ test('pedido que não é JSON é erro de dados', () => {
 
 test('ação protegida sem sessão devolve SESSAO não definitivo', () => {
   const s = carregarServidor();
-  s.avaliar("ACOES.protegida = { fn: () => 'x' }");
+  s.avaliar("acoes_ = () => ({ protegida: { fn: () => 'x' } })");
   const r = s.chamar('protegida', {});
   assert.equal(r.codigo, 'SESSAO');
   assert.equal(r.definitivo, false);
@@ -32,21 +32,21 @@ test('ação protegida sem sessão devolve SESSAO não definitivo', () => {
 
 test('ação pública roda e devolve dados', () => {
   const s = carregarServidor();
-  s.avaliar("ACOES.eco = { publica: true, fn: d => ({ volta: d.x }) }");
+  s.avaliar("acoes_ = () => ({ eco: { publica: true, fn: d => ({ volta: d.x }) } })");
   assert.deepEqual(s.chamar('eco', { x: 7 }), { ok: true, dados: { volta: 7 } });
 });
 
 test('perfil professor é exigido quando a ação pede', () => {
   const s = carregarServidor();
   s.avaliar("usuarioDoToken_ = (t) => ({ idUsuario: 'U1', perfil: t });");
-  s.avaliar("ACOES.so = { perfil: 'professor', fn: (d, u) => u.idUsuario }");
+  s.avaliar("acoes_ = () => ({ so: { perfil: 'professor', fn: (d, u) => u.idUsuario } })");
   assert.equal(s.chamar('so', {}, 'aluno').codigo, 'NEGADO');
   assert.deepEqual(s.chamar('so', {}, 'professor'), { ok: true, dados: 'U1' });
 });
 
 test('erro inesperado vira INTERNO e fica no Log', () => {
   const s = carregarServidor();
-  s.avaliar("ACOES.quebra = { publica: true, fn: () => { throw new Error('bum'); } }");
+  s.avaliar("acoes_ = () => ({ quebra: { publica: true, fn: () => { throw new Error('bum'); } } })");
   const r = s.chamar('quebra', {});
   assert.equal(r.codigo, 'INTERNO');
   assert.equal(r.definitivo, false);
@@ -57,8 +57,8 @@ test('erro inesperado vira INTERNO e fica no Log', () => {
 
 test('a primeira chamada cria as duas planilhas com todas as abas', () => {
   const s = carregarServidor();
+  assert.equal(s.gas.planilhas().length, 0);
   s.chamar('naoExiste', {});
-  s.avaliar('planilhaSistema_(); planilhaColetas_();');
   const ps = s.gas.planilhas();
   assert.equal(ps.length, 2);
   const sistema = ps.find(p => p.nome === 'Coorte · Sistema');
@@ -67,13 +67,13 @@ test('a primeira chamada cria as duas planilhas com todas as abas', () => {
     ['Usuarios', 'Pacientes', 'Agendamentos', 'Ondas', 'Questionario', 'Sessoes', 'Log', 'Recebidos']);
   assert.deepEqual(coletas.abas, ['Coletas']);
   // não recria na segunda vez
-  s.avaliar('planilhaSistema_(); planilhaColetas_();');
+  s.chamar('naoExiste', {});
   assert.equal(s.gas.planilhas().length, 2);
 });
 
 test('Ondas nasce com o ano corrente ativo; COLETAS tem 1488 colunas', () => {
   const s = carregarServidor({ agora: new Date('2027-03-10T12:00:00Z') });
-  s.avaliar('planilhaSistema_(); planilhaColetas_();');
+  s.chamar('naoExiste', {});
   const ondas = s.gas.lerAba('Sistema', 'Ondas');
   assert.deepEqual(ondas, [{ onda: '2027', inicio: '2027-01-01', fim: '2027-12-31', ativa: '1' }]);
   const cab = s.avaliar('abaColetas_().getRange(1, 1, 1, abaColetas_().getLastColumn()).getValues()[0]');
@@ -128,4 +128,22 @@ test('Utilities e MailApp falsos', () => {
   assert.equal(s.avaliar('Utilities.getUuid()').length, 36);
   s.avaliar("MailApp.sendEmail({ to: 'a@b.c', subject: 'S', body: 'B' })");
   assert.equal(s.gas.emails[0].to, 'a@b.c');
+});
+
+test('grade da planilha: escrever fora dela falha no fake, e o servidor faz a aba crescer', () => {
+  const s = carregarServidor();
+  s.chamar('naoExiste', {});
+  // o fake imita o Google: aba nova tem 1000 x 26
+  assert.throws(() => s.avaliar("abaSistema_('Log').getRange(1001, 1, 1, 1)"), /outside the dimensions/);
+  assert.throws(() => s.avaliar("abaSistema_('Log').getRange(1, 27, 1, 1)"), /outside the dimensions/);
+  // cabeçalho de 1488 colunas numa aba nova
+  assert.equal(s.avaliar('abaColetas_().getMaxColumns()') >= 1488, true);
+  assert.equal(s.avaliar('abaColetas_().getLastColumn()'), 1488);
+  // a linha 1001 (além das 1000 iniciais) é gravada
+  s.avaliar("var sh = abaSistema_('Log'); for (var i = 0; i < 1001; i++) acrescentarObjeto_(sh, { acao: 'a' + i });");
+  assert.equal(s.avaliar('abaSistema_("Log").getLastRow()'), 1002);
+  assert.equal(s.gas.lerAba('Sistema', 'Log')[1000].acao, 'a1000');
+  // garantirColunas_ além das 26 colunas
+  s.avaliar("garantirColunas_(abaSistema_('Log'), Array.from({ length: 30 }, (_, i) => 'c' + i))");
+  assert.equal(s.avaliar('abaSistema_("Log").getLastColumn()'), 35);
 });
