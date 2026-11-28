@@ -11,6 +11,8 @@ function acoes_() {
     novoCodigo: { fn: novoCodigo_, perfil: 'professor' },
     desativarUsuario: { fn: desativarUsuario_, perfil: 'professor' },
     listarUsuarios: { fn: listarUsuarios_, perfil: 'professor' },
+    cadastrarPaciente: { fn: cadastrarPaciente_, perfil: 'professor' },
+    sincronizar: { fn: sincronizar_ },
   };
 }
 
