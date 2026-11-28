@@ -98,10 +98,22 @@ export function render(container, ctxExame) {
     $titulo.classList.toggle('completo', !somenteLeitura && !!sequencia.length && !s);
   }
 
+  // Altura real do teclado (muda com a faixa 5+ aberta) vira variável CSS do padding e da margem de rolagem.
+  const $teclado = container.querySelector('.sub-teclado');
+  const $raiz = container.querySelector('.sub');
+  function medirTeclado() {
+    if ($teclado) $raiz.style.setProperty('--sub-teclado-h', $teclado.offsetHeight + 'px');
+  }
+  function mostrarCursor() {
+    const b = celulas.get(estado.indice);
+    if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   function fecharMais() {
     if (!$mais) return;
     $mais.hidden = true;
     $botaoMais.setAttribute('aria-expanded', 'false');
+    medirTeclado();
   }
 
   // Executa uma ação do teclado e redesenha só o que mudou: célula antiga, célula nova e título.
@@ -113,8 +125,7 @@ export function render(container, ctxExame) {
     pintarCelula(antes);
     pintarCelula(estado.indice);
     pintarTitulo();
-    const b = celulas.get(estado.indice);
-    if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    mostrarCursor();
   }
 
   const garantirSub = ex => { if (!ex.sub) ex.sub = { ps: {}, nic: {}, ss: {} }; return ex.sub; };
@@ -135,6 +146,8 @@ export function render(container, ctxExame) {
         const abrir = $mais.hidden;
         $mais.hidden = !abrir;
         $botaoMais.setAttribute('aria-expanded', String(abrir));
+        medirTeclado();
+        mostrarCursor();
       } else if (tecla.dataset.acao === 'ss') {
         agir(() => { if (estado.indice < sequencia.length) alterar(ex => alternarSS(estado, sequencia, garantirSub(ex))); });
       } else if (tecla.dataset.acao === 'voltar') {
@@ -145,6 +158,7 @@ export function render(container, ctxExame) {
 
   celulas.forEach((_, i) => pintarCelula(i));
   pintarTitulo();
-  const atual = celulas.get(estado.indice);
-  if (!somenteLeitura && atual) atual.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  medirTeclado();
+  if ($teclado && typeof ResizeObserver !== 'undefined') new ResizeObserver(medirTeclado).observe($teclado);
+  if (!somenteLeitura) mostrarCursor();
 }
