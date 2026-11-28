@@ -4,7 +4,14 @@
    Cada tarefa acrescenta as suas ali: nome: { fn, publica, perfil }. */
 
 function acoes_() {
-  return {};
+  return {
+    ativarConta: { fn: ativarConta_, publica: true },
+    login: { fn: login_, publica: true },
+    criarUsuario: { fn: criarUsuario_, perfil: 'professor' },
+    novoCodigo: { fn: novoCodigo_, perfil: 'professor' },
+    desativarUsuario: { fn: desativarUsuario_, perfil: 'professor' },
+    listarUsuarios: { fn: listarUsuarios_, perfil: 'professor' },
+  };
 }
 
 function doGet() {
