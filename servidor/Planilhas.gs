@@ -99,7 +99,7 @@ function lerTabela_(sh) {
 /** Texto vindo de fora nunca pode virar fórmula no Sheets: o apóstrofo inicial marca texto e não volta em getValues. */
 function textoSeguro_(v) {
   const t = texto_(v);
-  return /^(['=+@]|-(D|$))/.test(t) ? "'" + t : t;
+  return /^(['=+@]|-(\D|$))/.test(t) ? "'" + t : t;
 }
 
 /** Acrescenta uma linha pela posição do cabeçalho, como texto puro (códigos como "0123" não viram número). */
