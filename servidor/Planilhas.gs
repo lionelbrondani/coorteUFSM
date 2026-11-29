@@ -10,6 +10,7 @@ const CABECALHOS = {
   Sessoes: ['tokenHash', 'idUsuario', 'criadoEm', 'ultimoUso', 'expiraEm'],
   Log: ['quando', 'idUsuario', 'acao', 'alvo', 'detalhe'],
   Recebidos: ['recebidoEm', 'idEnvio', 'idUsuario', 'json', 'resultado'],
+  Fichas: ['idExame', 'codigoPaciente', 'onda', 'idArquivo', 'link', 'idUsuario', 'recebidoEm'],
 };
 
 const ABA_COLETAS = 'Coletas';
@@ -34,8 +35,21 @@ function planilhaColetas_() {
 
 /** As duas planilhas existem (criadas na primeira chamada). */
 function garantirPlanilhas_() {
-  planilhaSistema_();
+  garantirAbas_(planilhaSistema_());
   planilhaColetas_();
+}
+
+/** Cria na planilha SISTEMA as abas que uma versão nova acrescentou (a planilha pode ser de uma versão anterior). */
+function garantirAbas_(ss) {
+  const faltam = function () {
+    const tem = {};
+    ss.getSheets().forEach(function (sh) { tem[sh.getName()] = true; });
+    return Object.keys(CABECALHOS).filter(function (nome) { return !tem[nome]; });
+  };
+  if (!faltam().length) return;
+  comTrava_(function () {
+    faltam().forEach(function (nome) { prepararAba_(ss.insertSheet(nome), CABECALHOS[nome]); });
+  });
 }
 
 function abaSistema_(nome) { return planilhaSistema_().getSheetByName(nome); }

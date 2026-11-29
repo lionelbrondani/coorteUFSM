@@ -55,13 +55,13 @@ test('sincronizar não devolve recusados nem usuários desativados; meusExames s
   const b = s.chamar('cadastrarPaciente', { paciente: { nome: 'B', nascimento: '2012-01-01' } }, prof.token).dados.codigo;
   s.avaliar(`atualizarObjeto_(abaSistema_('Pacientes'), lerTabela_(abaSistema_('Pacientes')).filter(p => p.codigo === '${b}')[0]._linha, { situacao: 'recusado' })`);
   const linha = (idExame, atual, alunoId) => ({ idExame, atual, aluno: alunoId, codigoPaciente: a, dataExame: '2027-03-01',
-    recebidoEm: '2027-03-01T10:00:00Z', IPV_pct: '12.5', ISG_pct: '3', PS_media: '2.1', ICDAS_lesoes: '4' });
+    recebidoEm: '2027-03-01T10:00:00Z', IPV_pct: '12.5', ISG_pct: '3', PS_media: '2.1', ICDAS_lesoes: '4', temPdf: false });
   s.avaliar(`[${JSON.stringify(linha('E1', '1', aluno.usuario.idUsuario))}, ${JSON.stringify(linha('E2', '0', aluno.usuario.idUsuario))},
     ${JSON.stringify(linha('E3', '1', 'outro'))}].forEach(o => acrescentarObjeto_(abaColetas_(), o))`);
   const sync = s.chamar('sincronizar', {}, aluno.token).dados;
   assert.deepEqual(sync.pacientes.map(p => p.codigo), [a]);
   assert.deepEqual(sync.meusExames, [{ idExame: 'E1', codigoPaciente: a, dataExame: '2027-03-01', recebidoEm: '2027-03-01T10:00:00Z',
-    IPV_pct: '12.5', ISG_pct: '3', PS_media: '2.1', ICDAS_lesoes: '4' }]);
+    IPV_pct: '12.5', ISG_pct: '3', PS_media: '2.1', ICDAS_lesoes: '4', temPdf: false }]);
   s.chamar('desativarUsuario', { idUsuario: aluno.usuario.idUsuario }, prof.token);
   const sync2 = s.chamar('sincronizar', {}, prof.token).dados;
   assert.deepEqual(sync2.usuarios.map(u => u.nome), ['Profa. Ana']);

@@ -14,6 +14,8 @@ function acoes_() {
     cadastrarPaciente: { fn: cadastrarPaciente_, perfil: 'professor' },
     sincronizar: { fn: sincronizar_ },
     enviarExame: { fn: enviarExame_ },
+    obterExame: { fn: obterExame_ },
+    listarExames: { fn: listarExames_, perfil: 'professor' },
     importarBackup: { fn: importarBackup_, perfil: 'professor' },
   };
 }

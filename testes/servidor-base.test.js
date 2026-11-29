@@ -64,7 +64,7 @@ test('a primeira chamada cria as duas planilhas com todas as abas', () => {
   const sistema = ps.find(p => p.nome === 'Coorte · Sistema');
   const coletas = ps.find(p => p.nome === 'Coorte · Coletas');
   assert.deepEqual(sistema.abas,
-    ['Usuarios', 'Pacientes', 'Agendamentos', 'Ondas', 'Questionario', 'Sessoes', 'Log', 'Recebidos']);
+    ['Usuarios', 'Pacientes', 'Agendamentos', 'Ondas', 'Questionario', 'Sessoes', 'Log', 'Recebidos', 'Fichas']);
   assert.deepEqual(coletas.abas, ['Coletas']);
   // não recria na segunda vez
   s.chamar('naoExiste', {});

@@ -69,9 +69,14 @@ function sincronizar_(d, usuario) {
   const usuarios = lerTabela_(abaSistema_('Usuarios'))
     .filter(function (u) { return u.ativo === '1'; })
     .map(function (u) { return { idUsuario: u.idUsuario, nome: u.nome }; });
+  const comFicha = idsComFicha_();
   const meusExames = lerColunas_(abaColetas_(), ['aluno', 'atual'].concat(CAMPOS_EXAME_SYNC))
     .filter(function (x) { return x.aluno === usuario.idUsuario && x.atual === '1'; })
-    .map(function (x) { return recortar_(x, CAMPOS_EXAME_SYNC); });
+    .map(function (x) {
+      const o = recortar_(x, CAMPOS_EXAME_SYNC);
+      o.temPdf = comFicha[x.idExame] === true;
+      return o;
+    });
   registrar_(usuario.idUsuario, 'sincronizar', usuario.idUsuario, '');
   return {
     usuario: usuario,
