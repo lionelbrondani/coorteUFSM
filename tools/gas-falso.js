@@ -1,5 +1,5 @@
 // Imitação mínima dos serviços do Google Apps Script usados pelo servidor
-// (SpreadsheetApp, PropertiesService, LockService, Utilities, MailApp, ContentService).
+// (SpreadsheetApp, PropertiesService, LockService, Utilities, MailApp, ContentService, DriveApp).
 // Adaptado da Ficha PED. Usada só nos testes e no servidor local; não vai para o Apps Script.
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -154,6 +154,8 @@ export function criarGasFalso(opcoes = {}) {
       return Array.from(new Int8Array(createHash('sha256').update(paraBytes(valor)).digest()));
     },
     getUuid: () => randomUUID(),
+    base64Decode: texto => Array.from(new Int8Array(Buffer.from(texto, 'base64'))),
+    newBlob: (bytes, tipo, nome) => ({ bytes: Array.from(bytes), tipo, nome, getName: () => nome }),
     base64Encode: valor => paraBytes(valor).toString('base64'),
   };
 
@@ -161,6 +163,49 @@ export function criarGasFalso(opcoes = {}) {
     sendEmail(a, assunto, corpo) {
       emails.push(typeof a === 'object' ? { ...a } : { to: a, subject: assunto, body: corpo });
     },
+  };
+
+  // Drive: { pastas: { id: { nome, pai } }, arquivos: { id: { nome, pasta, base64 } } }, no mesmo banco persistido.
+  const drive = () => {
+    if (!banco.drive) banco.drive = { pastas: {}, arquivos: {} };
+    return banco.drive;
+  };
+  const iterador = lista => { let i = 0; return { hasNext: () => i < lista.length, next: () => lista[i++] }; };
+  function Arquivo(id) {
+    return { getId: () => id, getName: () => drive().arquivos[id].nome, getUrl: () => 'https://drive.google.com/file/d/' + id + '/view', setTrashed() { delete drive().arquivos[id]; salvar(); return this; } };
+  }
+  function novaPasta(nome, pai) {
+    const id = 'pasta-falsa-' + banco.proximoId++;
+    drive().pastas[id] = { nome, pai };
+    salvar();
+    return Pasta(id);
+  }
+  function Pasta(id) {
+    return {
+      getId: () => id,
+      getName: () => drive().pastas[id].nome,
+      getUrl: () => 'https://drive.google.com/drive/folders/' + id,
+      createFolder: nome => novaPasta(nome, id),
+      getFoldersByName: nome => iterador(Object.entries(drive().pastas).filter(([, p]) => p.pai === id && p.nome === nome).map(([k]) => Pasta(k))),
+      getFilesByName: nome => iterador(Object.entries(drive().arquivos).filter(([, a]) => a.pasta === id && a.nome === nome).map(([k]) => Arquivo(k))),
+      createFile(blob) {
+        const novo = 'arquivo-falso-' + banco.proximoId++;
+        drive().arquivos[novo] = { nome: blob.getName(), pasta: id, base64: Buffer.from(Int8Array.from(blob.bytes)).toString('base64') };
+        salvar();
+        return Arquivo(novo);
+      },
+    };
+  }
+  const DriveApp = {
+    createFolder: nome => novaPasta(nome, ''),
+    getFolderById(id) {
+      if (!drive().pastas[id]) throw new Error('No item with the given ID could be found.');
+      return Pasta(id);
+    },
+  };
+  const caminhoDaPasta = id => {
+    const p = drive().pastas[id];
+    return (p.pai ? caminhoDaPasta(p.pai) + '/' : '') + p.nome;
   };
 
   const ContentService = {
@@ -176,11 +221,12 @@ export function criarGasFalso(opcoes = {}) {
   };
 
   const gas = {
-    globais: { SpreadsheetApp, PropertiesService, LockService, Utilities, MailApp, ContentService },
+    globais: { SpreadsheetApp, PropertiesService, LockService, Utilities, MailApp, ContentService, DriveApp, Logger: { log() {} } },
     emails,
     leituras,
     banco: () => banco,
     zerar() { banco = novoBanco(); salvar(); },
+    arquivos: () => Object.values(drive().arquivos).map(a => ({ pasta: caminhoDaPasta(a.pasta), nome: a.nome, bytes: Buffer.from(a.base64, 'base64') })),
     planilhas: () => Object.entries(banco.planilhas).map(([id, p]) => ({ id, nome: p.nome, abas: [...p.ordem] })),
     // planilha: id ou parte do nome ("Sistema", "Coletas"); devolve as linhas como objetos de texto
     lerAba(planilha, aba) {

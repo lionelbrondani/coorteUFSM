@@ -16,6 +16,7 @@ function acoes_() {
     enviarExame: { fn: enviarExame_ },
     obterExame: { fn: obterExame_ },
     listarExames: { fn: listarExames_, perfil: 'professor' },
+    salvarFichaPdf: { fn: salvarFichaPdf_ },
     importarBackup: { fn: importarBackup_, perfil: 'professor' },
   };
 }
