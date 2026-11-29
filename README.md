@@ -1,6 +1,6 @@
 # Coorte: coleta de exames bucais
 
-Aplicativo para tablets e celulares que funciona **sem internet**. Os alunos fazem os exames no campo; o aparelho guarda tudo e envia sozinho quando a internet volta. Os dados chegam a uma planilha Google (aba `COLETAS`), sem nome nem contato dos pacientes. Nenhum exame se perde e nenhum exame é gravado duas vezes.
+Site para tablets, celulares e computadores que funciona **sem internet** depois de aberto uma vez. Os alunos fazem os exames no campo; o aparelho guarda tudo e envia sozinho quando a internet volta. Os dados chegam a uma planilha Google (aba `COLETAS`), sem nome nem contato dos pacientes, e cada exame gera a ficha clínica em PDF, guardada numa pasta privada do Drive do projeto. Nenhum exame se perde e nenhum exame é gravado duas vezes.
 
 Este guia é para o professor. Você não precisa saber programar: siga os passos na ordem.
 
@@ -41,6 +41,14 @@ Sobre o comando de criação: no clasp 3.x o nome oficial é `clasp create-scrip
 npm run montar
 clasp push
 ```
+
+### 3b. Autorizar o Drive (obrigatório, antes de implantar)
+
+As fichas em PDF são guardadas no Drive. Autorize **antes** de implantar; sem isso o Google pode recusar os pedidos do aplicativo.
+
+1. No terminal, rode `clasp open-script` (2.x: `clasp open`).
+2. No editor, abra o arquivo `Fichas`, escolha a função `autorizarDrive` no menu e clique em **Executar**.
+3. Aceite a permissão. O registro mostra o endereço da pasta "Coorte · Fichas PDF". **Não compartilhe essa pasta por link.**
 
 ### 4. Implantar o App da Web
 
@@ -98,18 +106,18 @@ Só a pasta `app/` é publicada. As pastas `ref/`, `servidor/gerado/` e o arquiv
 
 ### 8. Preparar cada tablet
 
-1. Abra o link do aplicativo no navegador do tablet **com internet**.
-2. **Instale primeiro**: **Adicionar à tela inicial** (Chrome/Android: menu ⋮; iPhone/iPad: Safari, botão Compartilhar → "Adicionar à Tela de Início").
-3. Abra o aplicativo **pelo ícone** recém-criado. Só então faça o primeiro acesso: escolha "Primeiro acesso", informe o e-mail, o código recebido e crie uma senha.
-4. Ainda com internet, espere carregar a lista de pacientes.
-5. **Use sempre pelo ícone.** No iPhone/iPad o aplicativo instalado tem armazenamento separado do Safari: contas e exames guardados em um não aparecem no outro, e o Safari pode apagar dados que ficam só nele. (Se o aplicativo for aberto no Safari em vez do ícone, ele mostra um aviso.)
+1. Abra o link no navegador do aparelho **com internet**.
+2. **No iPhone/iPad, instale primeiro**: Safari, botão Compartilhar → "Adicionar à Tela de Início", e abra sempre pelo ícone. No Android e no computador, instalar é opcional.
+3. Faça o primeiro acesso: escolha "Primeiro acesso", informe o e-mail, o código recebido e crie uma senha.
+4. Ainda com internet, espere aparecer na tela inicial **"Pronto para usar sem internet ✓"**. Só então o aparelho pode ir a campo.
+5. Use sempre o mesmo navegador (ou o ícone, se instalou): cada um guarda os próprios dados. No iPhone/iPad o aplicativo instalado tem armazenamento separado do Safari: contas e exames guardados em um não aparecem no outro, e o Safari pode apagar dados que ficam só nele. (Se o aplicativo for aberto no Safari em vez do ícone, ele mostra um aviso.)
 
 ### 9. Teste de campo
 
 Antes de ir a campo, com um tablet:
 
 1. Ligue o **modo avião**.
-2. Abra o aplicativo pelo ícone.
+2. Abra o site de novo (pelo ícone, se instalou).
 3. Faça um exame completo e envie (ele fica "aguardando envio").
 4. Desligue o modo avião.
 5. Confira na planilha `COLETAS` que a linha chegou.
@@ -125,9 +133,22 @@ A cada mudança no aplicativo (qualquer arquivo dentro de `app/`):
 
 Os tablets mostram "Nova versão disponível" e o aluno toca em **Atualizar**.
 
+### 10b. Atualizar da versão 1.0.1 para a 1.1.0
+
+Faça **nesta ordem**:
+
+1. Com internet, abra o aplicativo em cada aparelho e espere sumir o aviso de exames aguardando envio.
+2. `npm install`, depois `npm run montar` e `clasp push`.
+3. No editor do Apps Script, execute `autorizarDrive` e aceite a permissão (passo 3b).
+4. **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**. O link `/exec` continua o mesmo.
+5. Publique o aplicativo: `git add -A`, `git commit -m "Versão 1.1.0"` e `git push` na ramificação `main`.
+6. Em cada aparelho, com internet, toque em **Atualizar** quando aparecer "Nova versão disponível" e espere "Pronto para usar sem internet ✓".
+
+Os exames já enviados podem ser abertos na nova versão e ganham o PDF sozinhos, aos poucos, quando o aluno que os fez abrir o aplicativo com internet.
+
 ### 11. Segurança
 
-**Nunca compartilhe as planilhas por link.** Só a conta Gmail do projeto deve ter acesso a elas. Os alunos nunca abrem a planilha: usam só o aplicativo.
+**Nunca compartilhe as planilhas nem a pasta "Coorte · Fichas PDF" por link.** Só a conta Gmail do projeto deve ter acesso a elas. Os PDFs têm o nome do adolescente; por isso ficam fora da planilha `COLETAS`. Os alunos nunca abrem a planilha: usam só o aplicativo.
 
 ## Conferir na primeira implantação
 
@@ -153,6 +174,17 @@ Mantenha as contas dos professores e alunos (aba `Usuarios`) e a linha de cabeç
 - Em "Início → Baixar cópia de segurança" o aluno gera um arquivo com tudo o que está na fila. O professor pode importá-lo se algo der errado.
 - O aplicativo pede a senha de novo depois de 12 horas sem uso. Sair da conta não apaga exames nem rascunhos. Ao sair com exames aguardando envio, o aplicativo avisa; eles continuam no aparelho e são enviados (inclusive os de outras contas entradas antes neste aparelho, desde que a sessão delas não tenha vencido) assim que houver internet.
 - Se aparecer a faixa "Sua sessão venceu", o aluno pode continuar coletando offline; os exames só serão enviados depois de entrar de novo com internet.
+
+## Fichas em PDF e exames enviados
+
+- **Ao enviar**, o exame vai primeiro; o PDF vai logo depois. Se o PDF falhar, o exame já está salvo e o PDF é enviado de novo depois ("PDF pendente" em Meus exames).
+- **Onde fica:** Drive do projeto, pasta "Coorte · Fichas PDF", uma subpasta por onda. A aba `Fichas` da planilha "Coorte · Sistema" tem o link de cada um.
+- **Ver um exame:** o aluno abre os próprios em "Meus exames"; o professor abre todos em "Área do professor → Ver exames". "Baixar PDF" gera o arquivo na hora, com os dados atuais de `COLETAS`. O PDF do Drive é o registro do momento do envio: se a planilha for corrigida à mão, os dois podem diferir.
+- **No aparelho** ficam só os exames da própria conta, para abrir sem internet. Os que o professor abre não ficam guardados. O PDF só é salvo se alguém tocar em "Baixar PDF".
+- **Como é preenchido:** IPV, ISG, FRP (fator retentivo de placa) e SS com `1` ou `0`; dente ausente com um traço; não examinável, tracejado; decíduo, `d` ao lado do número.
+- **Se um aluno for desativado** antes de o PDF ser enviado, o exame dele fica sem PDF no Drive; o professor pode baixá-lo pela tela da ficha.
+- **Nova onda, ficha nova:** coloque o PDF em `app/ficha/`, acrescente-o em `MODELOS` (`app/js/ficha-pdf.js`) e em `ARQUIVOS` (`app/sw.js`). As posições das casas estão em `app/js/ficha-medidas.js` e só servem se o desenho for o mesmo. `node tools/reduzir-ficha.js entrada.pdf saida.pdf` diminui o arquivo; `node tools/ficha-exemplo.js` gera fichas de exemplo em `test-results/` para conferir.
+- **Logos:** `node tools/gerar-logos.js logo-original.png` refaz o ícone e o cabeçalho com uma logo da Coorte em melhor resolução.
 
 ## Para desenvolvedores
 

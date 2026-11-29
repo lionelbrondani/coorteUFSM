@@ -52,12 +52,14 @@ async function apiOk(base, acao, dados, token) {
 
 // Lê o banco persistido (somente leitura) com o servidor real carregado.
 function lerBanco() {
-  const { ctx } = carregarServidor({
+  const { ctx, gas } = carregarServidor({
     armazenamento: { carregar: () => JSON.parse(readFileSync(arquivoBanco, 'utf8')), salvar: () => {} },
   });
   return {
     coletas: ctx.lerTabela_(ctx.abaColetas_()),
     recebidos: ctx.lerTabela_(ctx.abaSistema_('Recebidos')),
+    fichas: ctx.lerTabela_(ctx.abaSistema_('Fichas')),
+    arquivos: gas.arquivos(),
   };
 }
 
@@ -256,7 +258,64 @@ async function principal() {
     assert.equal(coletas.length, 1, `Depois do reenvio COLETAS tem ${coletas.length} linhas`);
     passo(10, 'reenvio do mesmo exame: resposta "repetido" e COLETAS continua com 1 linha');
 
-    // 11. Sessão vencida (precisaLogin) e sem internet: o app abre na tela inicial, com a faixa, sem voltar ao login.
+    // 11. A ficha em PDF chegou ao Drive, uma vez só, sem o nome do paciente no arquivo.
+    let banco = lerBanco();
+    for (let i = 0; i < 100 && banco.fichas.length === 0; i++) { await pausa(200); banco = lerBanco(); }
+    assert.equal(banco.fichas.length, 1, 'a ficha não chegou à aba Fichas');
+    assert.equal(banco.arquivos.length, 1, 'deveria haver 1 PDF no Drive');
+    assert.equal(banco.arquivos[0].nome, `${envio.dataExame}_${envio.codigoPaciente}_${envio.idExame}.pdf`);
+    assert.equal(banco.arquivos[0].bytes.subarray(0, 5).toString(), '%PDF-');
+    assert.equal(banco.fichas[0].idExame, envio.idExame);
+    passo(11, `PDF no Drive: ${banco.arquivos[0].nome}`);
+
+    // 12. O aluno revê o exame pelo servidor e baixa o PDF.
+    const casaPs = `td[data-linha="PS"][data-chave="${sitios[0]}"]`;
+    const abrirFicha = async p => {
+      await p.click('[data-ir=meus-exames]');
+      await p.click('[data-i="0"]');
+      await p.waitForSelector('#btn-pdf');
+    };
+    await abrirFicha(pagina);
+    assert.equal(await pagina.textContent(casaPs), String(envio.sub.ps[sitios[0]]));
+    assert.match(await pagina.textContent('.ficha-dados'), /=Teste E2E/);
+    assert.equal(await pagina.getByText('Cópia guardada no aparelho').count(), 0);
+    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#btn-pdf')]);
+    assert.equal(download.suggestedFilename(), banco.arquivos[0].nome);
+    assert.equal(readFileSync(await download.path()).subarray(0, 5).toString(), '%PDF-');
+    passo(12, 'exame enviado aberto pelo servidor; PDF baixado');
+
+    // 13. Sem internet: o mesmo exame abre da cópia do aparelho e o PDF ainda é gerado.
+    await contexto.setOffline(true);
+    await pagina.reload();
+    await pagina.waitForSelector('#contador');
+    await abrirFicha(pagina);
+    assert.equal(await pagina.textContent(casaPs), String(envio.sub.ps[sitios[0]]));
+    assert.equal(await pagina.getByText('Cópia guardada no aparelho').count(), 1);
+    const [offline] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#btn-pdf')]);
+    assert.equal(readFileSync(await offline.path()).subarray(0, 5).toString(), '%PDF-');
+    await contexto.setOffline(false);
+    passo(13, 'sem internet: exame aberto da cópia do aparelho e PDF gerado');
+
+    // 14. O professor lista todos e abre o mesmo exame.
+    const contextoProf = await navegador.newContext({ viewport: { width: 1024, height: 768 } });
+    contextoProf.setDefaultTimeout(15000);
+    const pProf = await contextoProf.newPage();
+    vigiar(pProf);
+    await pProf.goto(base + '/');
+    await pProf.fill('form [name=email]', EMAIL_PROF);
+    await pProf.fill('form [name=senha]', SENHA_PROF);
+    await pProf.click('form button[type=submit]');
+    await pProf.click('[data-ir=professor]');
+    await pProf.click('#btn-exames');
+    await pProf.waitForSelector(`[data-id="${envio.idExame}"]`);
+    assert.match(await pProf.textContent(`[data-id="${envio.idExame}"]`), /Aluno E2E/);
+    await pProf.click(`[data-id="${envio.idExame}"]`);
+    await pProf.waitForSelector('#btn-pdf');
+    assert.equal(await pProf.textContent(casaPs), String(envio.sub.ps[sitios[0]]));
+    await contextoProf.close();
+    passo(14, 'professor listou e abriu o exame do aluno');
+
+    // 15. Sessão vencida (precisaLogin) e sem internet: o app abre na tela inicial, com a faixa, sem voltar ao login.
     await pagina.evaluate(() => new Promise((resolve, reject) => {
       const pedido = indexedDB.open('coorte');
       pedido.onerror = () => reject(pedido.error);
@@ -275,7 +334,7 @@ async function principal() {
     await pausa(1500); // dá tempo de o ciclo de sincronização rodar e, se houvesse laço, redirecionar
     assert.equal(await pagina.locator('#contador').count(), 1, 'o app voltou ao login com a sessão vencida offline');
     assert.match(await pagina.textContent('#aviso-sessao-texto'), /Sua sessão venceu/);
-    passo(11, 'sessão vencida offline: tela inicial com a faixa "Sua sessão venceu", sem voltar ao login');
+    passo(15, 'sessão vencida offline: tela inicial com a faixa "Sua sessão venceu", sem voltar ao login');
 
     assert.deepEqual(errosPagina, [], 'Erros de JavaScript na página: ' + errosPagina.join(' | '));
     console.log('E2E OK');
