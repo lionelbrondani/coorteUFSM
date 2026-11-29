@@ -85,6 +85,7 @@ export async function navegar(nome, parametros) {
   estado.tela = nome;
   atualizarAvisos();
   container.innerHTML = '';
+  container.classList.toggle('largo', nome === 'exame' || nome === 'ficha');
   window.scrollTo(0, 0);
   try {
     await modulo.render(container, montarContexto(parametros));

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sequenciaPeriograma } from '../app/js/esquema.js';
-import { criarEstadoPerio, digitar, alternarSS, voltar, irPara } from '../app/js/periograma.js';
+import { criarEstadoPerio, digitar, alternarSS, voltar, irPara, alternarSSDe } from '../app/js/periograma.js';
 import { exameDeTeste } from './apoio.js';
 
 function preparar() {
@@ -94,5 +94,21 @@ test('digitar aceita 12 e cria as seções ausentes', () => {
   digitar(st, seq, sub, 12);
   assert.equal(sub.ps['17_V_D'], 12);
   assert.deepEqual(sub.nic, {});
+  assert.deepEqual(sub.ss, {});
+});
+
+test('irPara aceita o campo; sem campo vai para o PS', () => {
+  const e = { indice: 0, campo: 'ps' };
+  irPara(e, 3, 'nic');
+  assert.deepEqual(e, { indice: 3, campo: 'nic' });
+  irPara(e, 3);
+  assert.deepEqual(e, { indice: 3, campo: 'ps' });
+});
+
+test('alternarSSDe marca e desmarca um sítio qualquer, sem cursor', () => {
+  const sub = {};
+  alternarSSDe(sub, '37_L_D');
+  assert.deepEqual(sub.ss, { '37_L_D': 1 });
+  alternarSSDe(sub, '37_L_D');
   assert.deepEqual(sub.ss, {});
 });

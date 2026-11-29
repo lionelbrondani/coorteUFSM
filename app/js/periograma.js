@@ -28,10 +28,14 @@ export function digitar(estado, sequencia, sub, valor) {
 
 export function alternarSS(estado, sequencia, sub) {
   const sitio = sequencia[estado.indice];
-  if (!sitio) return;
+  if (sitio) alternarSSDe(sub, sitio.chave);
+}
+
+// Sangramento de um sítio qualquer (toque na casa da linha SS), sem mexer no cursor.
+export function alternarSSDe(sub, chave) {
   garantir(sub);
-  if (sub.ss[sitio.chave]) delete sub.ss[sitio.chave];
-  else sub.ss[sitio.chave] = 1;
+  if (sub.ss[chave]) delete sub.ss[chave];
+  else sub.ss[chave] = 1;
 }
 
 // Não apaga valores. No fim da sequência, volta ao último sítio em nic.
@@ -44,7 +48,7 @@ export function voltar(estado) {
   }
 }
 
-export function irPara(estado, indice) {
+export function irPara(estado, indice, campo = 'ps') {
   estado.indice = indice;
-  estado.campo = 'ps';
+  estado.campo = campo;
 }

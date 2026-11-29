@@ -1,11 +1,12 @@
-// Aba Subgengival: periograma digitado pelo teclado fixo (PS depois NIC de cada sítio, na ordem da ficha).
+// Aba Subgengival: PS, SS e NIC um embaixo do outro, como na ficha, digitados pelo teclado fixo (PS depois NIC de cada sítio).
 import { faceInterna, sitiosDaFace, examinavel, sequenciaPeriograma } from '../esquema.js';
 import { CORES } from '../config.js';
 import { esc } from '../util.js';
-import { criarEstadoPerio, digitar, alternarSS, voltar, irPara } from '../periograma.js';
+import { criarEstadoPerio, digitar, alternarSS, alternarSSDe, voltar, irPara } from '../periograma.js';
 
 const SUPERIORES = [[17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27]];
 const INFERIORES = [[47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37]];
+const LINHAS = ['PS', 'SS', 'NIC'];
 const NOME_FACE = { V: 'Vestibular', P: 'Palatina', L: 'Lingual' };
 const FAIXAS = [
   { dentes: SUPERIORES, face: () => 'V', titulo: 'Superior vestibular' },
@@ -39,19 +40,20 @@ export function render(container, ctxExame) {
   };
   guardar();
 
-  const faixaHtml = f => {
-    const face = f.face();
-    return `<div class="sub-faixa"><div class="sub-faixa-titulo">${f.titulo}</div><div class="sub-metades">${f.dentes.map(dentes =>
-      `<div class="sub-metade">${dentes.map(d => {
-        const ok = examinavel(exame.dentes[d]);
-        return `<div class="sub-dente${ok ? '' : ' apagado'}"><span class="sub-num">${d}</span><div class="sub-sitios">${
-          sitiosDaFace(d, face).map(s => {
-            const chave = `${d}_${face}_${s}`;
-            if (!ok) return '<span class="sub-c vazia"></span>';
-            return `<button type="button" class="sub-c" data-i="${indiceDe.get(chave)}" ${somenteLeitura ? 'disabled' : ''} aria-label="Dente ${d} ${esc(NOME_FACE[face])} ${s}"><span class="sub-ps"></span><span class="sub-sep">|</span><span class="sub-nic"></span></button>`;
-          }).join('')}</div></div>`;
-      }).join('')}</div>`).join('')}</div></div>`;
+  // Uma metade (7 dentes): números, letras dos sítios e as linhas PS, SS e NIC.
+  const metadeHtml = (dentes, face) => {
+    const sitios = dentes.flatMap(d => sitiosDaFace(d, face).map((s, k) => ({ d, s, inicio: k === 0, ok: examinavel(exame.dentes[d]), chave: `${d}_${face}_${s}` })));
+    const classe = x => (x.inicio ? ' inicio' : '') + (x.ok ? '' : ' apagado');
+    return `<div class="sub-metade">
+      <span class="sub-rotulo"></span>${dentes.map(d => `<span class="sub-num${examinavel(exame.dentes[d]) ? '' : ' apagado'}">${d}</span>`).join('')}
+      <span class="sub-rotulo"></span>${sitios.map(x => `<span class="sub-letra${classe(x)}">${x.s}</span>`).join('')}
+      ${LINHAS.map(l => `<span class="sub-rotulo">${l}</span>${sitios.map(x => (x.ok
+        ? `<button type="button" class="sub-c${classe(x)}" data-i="${indiceDe.get(x.chave)}" data-linha="${l}" ${somenteLeitura ? 'disabled' : ''} aria-label="${l} dente ${x.d} ${esc(NOME_FACE[face])} ${x.s}"></button>`
+        : `<span class="sub-c vazia${classe(x)}"></span>`)).join('')}`).join('')}
+    </div>`;
   };
+  const faixaHtml = f => `<div class="sub-faixa"><div class="sub-faixa-titulo">${f.titulo}</div><div class="sub-metades">${
+    f.dentes.map(dentes => metadeHtml(dentes, f.face())).join('')}</div></div>`;
 
   const valoresTeclado = [0, 1, 2, 3, 4];
   const tecladoHtml = somenteLeitura ? '' : `<div class="sub-teclado" role="group" aria-label="Teclado do periograma">
@@ -67,26 +69,31 @@ export function render(container, ctxExame) {
   </div>`;
 
   const $titulo = container.querySelector('#sub-titulo');
-  const celulas = new Map([...container.querySelectorAll('.sub-c[data-i]')].map(b => [Number(b.dataset.i), b]));
+  const celulas = new Map(); // índice do sítio → { PS, SS, NIC }
+  container.querySelectorAll('.sub-c[data-i]').forEach(b => {
+    const i = Number(b.dataset.i);
+    celulas.set(i, { ...celulas.get(i), [b.dataset.linha]: b });
+  });
   const $mais = container.querySelector('#sub-mais');
   const $botaoMais = container.querySelector('[data-acao="mais"]');
 
-  const texto = v => (v === undefined || v === '' ? '·' : String(v));
+  const texto = v => (v === undefined || v === '' ? '' : String(v));
 
-  function pintarCelula(i) {
-    const b = celulas.get(i);
+  function pintarSitio(i) {
+    const c = celulas.get(i);
     const s = sequencia[i];
-    if (!b || !s) return;
+    if (!c || !s) return;
     const dados = sub();
-    b.querySelector('.sub-ps').textContent = texto((dados.ps || {})[s.chave]);
-    b.querySelector('.sub-nic').textContent = texto((dados.nic || {})[s.chave]);
+    c.PS.textContent = texto((dados.ps || {})[s.chave]);
+    c.NIC.textContent = texto((dados.nic || {})[s.chave]);
     const ss = !!(dados.ss || {})[s.chave];
-    b.classList.toggle('com-ss', ss);
-    b.style.background = ss ? CORES.ss : '';
-    const cursor = !somenteLeitura && i === estado.indice;
-    b.classList.toggle('cursor', cursor);
-    b.classList.toggle('espera-ps', cursor && estado.campo === 'ps');
-    b.classList.toggle('espera-nic', cursor && estado.campo === 'nic');
+    c.SS.classList.toggle('com-ss', ss);
+    c.SS.setAttribute('aria-pressed', String(ss));
+    c.SS.style.background = ss ? CORES.ss : '';
+    const aqui = !somenteLeitura && i === estado.indice;
+    c.PS.classList.toggle('cursor', aqui && estado.campo === 'ps');
+    c.NIC.classList.toggle('cursor', aqui && estado.campo === 'nic');
+    LINHAS.forEach(l => c[l].classList.toggle('sitio', aqui));
   }
 
   function pintarTitulo() {
@@ -105,8 +112,11 @@ export function render(container, ctxExame) {
     if ($teclado) $raiz.style.setProperty('--sub-teclado-h', $teclado.offsetHeight + 'px');
   }
   function mostrarCursor() {
-    const b = celulas.get(estado.indice);
-    if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const c = celulas.get(estado.indice);
+    if (!c) return;
+    // As três linhas do sítio ficam à vista, não só a do cursor.
+    c.PS.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    c.NIC.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function fecharMais() {
@@ -122,8 +132,8 @@ export function render(container, ctxExame) {
     fecharMais();
     mutar();
     guardar();
-    pintarCelula(antes);
-    pintarCelula(estado.indice);
+    pintarSitio(antes);
+    pintarSitio(estado.indice);
     pintarTitulo();
     mostrarCursor();
   }
@@ -134,7 +144,13 @@ export function render(container, ctxExame) {
     container.querySelector('.perio').addEventListener('click', e => {
       const celula = e.target.closest('.sub-c[data-i]');
       if (celula && !celula.disabled) {
-        agir(() => irPara(estado, Number(celula.dataset.i)));
+        const i = Number(celula.dataset.i);
+        if (celula.dataset.linha === 'SS') {
+          alterar(ex => alternarSSDe(garantirSub(ex), sequencia[i].chave));
+          pintarSitio(i);
+        } else {
+          agir(() => irPara(estado, i, celula.dataset.linha === 'NIC' ? 'nic' : 'ps'));
+        }
         return;
       }
       const tecla = e.target.closest('.sub-tecla');
@@ -156,7 +172,7 @@ export function render(container, ctxExame) {
     });
   }
 
-  celulas.forEach((_, i) => pintarCelula(i));
+  celulas.forEach((_, i) => pintarSitio(i));
   pintarTitulo();
   medirTeclado();
   if ($teclado && typeof ResizeObserver !== 'undefined') new ResizeObserver(medirTeclado).observe($teclado);
