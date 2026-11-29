@@ -10,19 +10,45 @@ function autorizarDrive() {
   return url;
 }
 
-/** Pasta das fichas, criada na primeira vez. Chamar dentro de comTrava_. */
+/** A pasta guardada na propriedade, ou null se não existe mais ou está na lixeira. */
+function pastaGuardada_() {
+  const id = PropertiesService.getScriptProperties().getProperty('FICHAS_PASTA_ID');
+  if (!id) return null;
+  try {
+    const pasta = DriveApp.getFolderById(id);
+    return pasta.isTrashed() ? null : pasta;
+  } catch (e) {
+    return null; // apagada de vez
+  }
+}
+
+/** Pasta das fichas, criada quando falta. Chamar dentro de comTrava_. */
 function pastaFichas_() {
-  const props = PropertiesService.getScriptProperties();
-  const id = props.getProperty('FICHAS_PASTA_ID');
-  if (id) return DriveApp.getFolderById(id);
+  const existente = pastaGuardada_();
+  if (existente) return existente;
   const pasta = DriveApp.createFolder(PASTA_FICHAS);
-  props.setProperty('FICHAS_PASTA_ID', pasta.getId());
+  PropertiesService.getScriptProperties().setProperty('FICHAS_PASTA_ID', pasta.getId());
   return pasta;
 }
 
-function subpasta_(pai, nome) {
-  const achadas = pai.getFoldersByName(nome);
-  return achadas.hasNext() ? achadas.next() : pai.createFolder(nome);
+/** Primeiro item fora da lixeira, ou null (o Drive devolve também os da lixeira). */
+function foraDaLixeira_(iterador) {
+  while (iterador.hasNext()) {
+    const item = iterador.next();
+    if (!item.isTrashed()) return item;
+  }
+  return null;
+}
+
+/** Subpasta da onda. Procura fora da trava; só cria dentro dela. */
+function subpastaDaOnda_(onda) {
+  const raiz = pastaGuardada_();
+  const achada = raiz && foraDaLixeira_(raiz.getFoldersByName(onda));
+  if (achada) return achada;
+  return comTrava_(function () {
+    const pai = pastaFichas_();
+    return foraDaLixeira_(pai.getFoldersByName(onda)) || pai.createFolder(onda);
+  });
 }
 
 /** Confere tamanho e assinatura sem decodificar o arquivo inteiro; devolve os bytes. */
@@ -39,16 +65,15 @@ function bytesDoPdf_(base64) {
 
 /** O arquivo com este nome: o de uma tentativa anterior que caiu no meio, ou um novo. */
 function criarArquivoFicha_(pasta, nome, bytes) {
-  const existentes = pasta.getFilesByName(nome);
-  return existentes.hasNext() ? existentes.next() : pasta.createFile(Utilities.newBlob(bytes, 'application/pdf', nome));
+  return foraDaLixeira_(pasta.getFilesByName(nome)) || pasta.createFile(Utilities.newBlob(bytes, 'application/pdf', nome));
 }
 
 function salvarFichaPdf_(d, usuario) {
   const bytes = bytesDoPdf_(d.pdfBase64);
   const linha = exameVisivel_(d.idExame, usuario);
   if (idsComFicha_()[linha.idExame]) return { repetido: true };
-  const nome = linha.dataExame + '_' + linha.codigoPaciente + '_' + linha.idExame + '.pdf';
-  const pasta = comTrava_(function () { return subpasta_(pastaFichas_(), linha.onda || 'sem onda'); });
+  const nome = (partesData_(linha.dataExame) ? linha.dataExame : 'sem-data') + '_' + linha.codigoPaciente + '_' + linha.idExame + '.pdf';
+  const pasta = subpastaDaOnda_(linha.onda || 'sem onda');
   // Criar o arquivo leva segundos: fica fora da trava para não segurar o recebimento de exames.
   const arquivo = criarArquivoFicha_(pasta, nome, bytes);
   return comTrava_(function () {

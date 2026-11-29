@@ -118,3 +118,53 @@ test('o arquivo é criado fora da trava e um envio concorrente não deixa arquiv
   assert.equal(s.gas.arquivos().length, 0);
   assert.equal(tabela('Fichas').length, 1);
 });
+
+test('subpasta ou pasta na lixeira não são usadas: cria outra', () => {
+  const { s, beto, salvar, tabela } = cenario();
+  salvar(beto);
+  const refazer = () => { s.avaliar("abaSistema_('Fichas').deleteRow(2)"); assert.equal(salvar(beto).ok, true); };
+  s.avaliar("DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FICHAS_PASTA_ID')).getFoldersByName('2026').next().setTrashed(true)");
+  refazer();
+  assert.equal(s.gas.arquivos().length, 1, 'o novo fica fora da lixeira');
+  s.avaliar("DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FICHAS_PASTA_ID')).setTrashed(true)");
+  refazer();
+  assert.equal(s.gas.arquivos().length, 1);
+  assert.equal(tabela('Fichas').length, 1);
+});
+
+test('pasta apagada de vez: cria outra', () => {
+  const { s, beto, salvar } = cenario();
+  s.avaliar("PropertiesService.getScriptProperties().setProperty('FICHAS_PASTA_ID', 'nao-existe')");
+  assert.equal(salvar(beto).ok, true);
+  assert.equal(s.gas.arquivos().length, 1);
+});
+
+test('arquivo na lixeira não é reaproveitado', () => {
+  const { s, beto, salvar } = cenario();
+  salvar(beto);
+  s.avaliar("DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FICHAS_PASTA_ID')).getFoldersByName('2026').next().getFilesByName(linhaDeColetas_('EXAME2345ABC').dataExame + '_' + linhaDeColetas_('EXAME2345ABC').codigoPaciente + '_EXAME2345ABC.pdf').next().setTrashed(true); abaSistema_('Fichas').deleteRow(2)");
+  assert.equal(salvar(beto).ok, true);
+  assert.equal(s.gas.arquivos().length, 1);
+});
+
+test('com a pasta já criada, nenhuma consulta ao Drive acontece dentro da trava', () => {
+  const { s, beto, salvar } = cenario();
+  salvar(beto);
+  s.avaliar("abaSistema_('Fichas').deleteRow(2)");
+  s.avaliar(`(function () {
+    globalThis.__emTrava = 0; globalThis.__driveNaTrava = 0;
+    const trava = comTrava_;
+    comTrava_ = function (fn) { __emTrava++; try { return trava(fn); } finally { __emTrava--; } };
+    const ler = DriveApp.getFolderById;
+    DriveApp.getFolderById = function (id) { if (__emTrava) __driveNaTrava++; return ler(id); };
+  })()`);
+  assert.equal(salvar(beto).ok, true);
+  assert.equal(s.avaliar('__driveNaTrava'), 0);
+});
+
+test('data inválida em COLETAS: o arquivo leva "sem-data"', () => {
+  const { s, beto, paciente, salvar } = cenario();
+  s.avaliar("(function(){ const l = linhaDeColetas_('EXAME2345ABC'); atualizarObjeto_(abaColetas_(), l._linha, { dataExame: 'Sat Nov 28 2026' }); })()");
+  salvar(beto);
+  assert.equal(s.gas.arquivos()[0].nome, 'sem-data_' + paciente + '_EXAME2345ABC.pdf');
+});

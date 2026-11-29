@@ -72,9 +72,9 @@ async function processarFila(email, contaRecebida) {
       if (atual) await gravar('fila', { ...atual, erro: e.mensagem });
       continue;
     }
-    // Cópia para rever sem internet; se não der (aparelho cheio), o exame confirmado sai da fila do mesmo jeito.
-    try { await guardarExame(email, item.envio, await nomeNoAparelho(email, item.envio)); } catch { /* o servidor já tem o exame */ }
     await remover('fila', item.idEnvio);
+    // Cópia para rever sem internet, só depois de sair da fila: se não der (aparelho cheio), o servidor já tem o exame.
+    try { await guardarExame(email, item.envio, await nomeNoAparelho(email, item.envio)); } catch { /* sem cópia local */ }
     enviados += 1;
   }
   return { enviados, ...(await contagens(email)) };

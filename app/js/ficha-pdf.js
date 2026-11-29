@@ -11,7 +11,7 @@ export function modeloDaOnda(onda) {
 }
 
 export function nomeArquivoFicha(exame) {
-  return `${exame.dataExame}_${exame.codigoPaciente}_${exame.idExame}.pdf`;
+  return `${exame.dataExame || 'sem-data'}_${exame.codigoPaciente}_${exame.idExame}.pdf`;
 }
 
 const espessuraCentral = g => g.O.pts[2][1] - g.O.pts[0][1];
@@ -68,7 +68,13 @@ export async function gerarFichaPdf(exame, { nome, modelo }) {
     if (orto) paginas[0].drawText('X', { x: orto - negrito.widthOfTextAtSize('X', 10) / 2, y: CABECALHO.orto.y, size: 10, font: negrito, color: tinta });
   }
 
-  const marca = (pagina, c, sim) => noCentro(pagina, sim ? '1' : '0', c, sim ? { fonte: negrito } : { cor: fraca });
+  const semDado = exame.semDado || {};
+  // 1, 0 ou vazio (célula sem dado em COLETAS).
+  function marca(pagina, chave, linha, marcados) {
+    const sim = !!(marcados || {})[chave];
+    if (!sim && (semDado[linha.toLowerCase()] || {})[chave]) return;
+    noCentro(pagina, sim ? '1' : '0', celula(pagina, chave, linha), sim ? { fonte: negrito } : { cor: fraca });
+  }
 
   function tracoSemExame(pagina, d, pontos) {
     paginas[pagina - 1].drawLine({
@@ -98,26 +104,41 @@ export async function gerarFichaPdf(exame, { nome, modelo }) {
     });
   }
 
-  function ajustar(texto, largura, tam) {
-    let t = texto;
-    while (t.length > 1 && negrito.widthOfTextAtSize(t, tam) > largura) t = t.slice(0, -2) + '…';
-    return t;
-  }
-
   // Faixa branca com o motivo, por cima da tabela vazia.
   function avisoNaoRealizado(pagina, motivo, c) {
-    const texto = ajustar('Não realizado: ' + limpar(motivo), 640, 14);
-    const larg = negrito.widthOfTextAtSize(texto, 14) + 24;
+    const LARG = 640;
+    const texto = 'Não realizado: ' + limpar(motivo);
+    let tam = 14;
+    while (tam > 9 && negrito.widthOfTextAtSize(texto, tam) > LARG) tam -= 0.5;
+    // Não coube em uma linha: quebra por palavras (e palavras enormes, por letras).
+    const linhas = [''];
+    const cabe = s => negrito.widthOfTextAtSize(s, tam) <= LARG;
+    texto.split(' ').forEach(palavra => {
+      const atual = linhas[linhas.length - 1];
+      if (cabe(atual ? atual + ' ' + palavra : palavra)) { linhas[linhas.length - 1] = atual ? atual + ' ' + palavra : palavra; return; }
+      if (atual) linhas.push('');
+      Array.from(palavra).forEach(letra => {
+        if (!cabe(linhas[linhas.length - 1] + letra)) linhas.push('');
+        linhas[linhas.length - 1] += letra;
+      });
+    });
+    const alturaLinha = tam * 1.3;
+    const larg = Math.max(...linhas.map(l => negrito.widthOfTextAtSize(l, tam))) + 24;
+    const alt = linhas.length * alturaLinha + 12;
+    const meio = (c.y1 + c.y2) / 2;
     paginas[pagina - 1].drawRectangle({
-      x: (c.x1 + c.x2 - larg) / 2, y: (c.y1 + c.y2) / 2 - 14, width: larg, height: 28,
+      x: (c.x1 + c.x2 - larg) / 2, y: meio - alt / 2, width: larg, height: alt,
       color: rgb(1, 1, 1), borderColor: tinta, borderWidth: 1,
     });
-    noCentro(pagina, texto, c, { tam: 14, fonte: negrito });
+    linhas.forEach((l, k) => {
+      const y = meio + (linhas.length / 2 - k - 0.5) * alturaLinha;
+      noCentro(pagina, l, { x1: c.x1, x2: c.x2, y1: y, y2: y }, { tam, fonte: negrito });
+    });
   }
 
   function supra() {
     const v = exame.supra || {};
-    tabela(1, 'supra', chave => ['IPV', 'ISG', 'FRP'].forEach(l => marca(1, celula(1, chave, l), !!(v[l.toLowerCase()] || {})[chave])));
+    tabela(1, 'supra', chave => ['IPV', 'ISG', 'FRP'].forEach(l => marca(1, chave, l, v[l.toLowerCase()])));
   }
 
   function sub() {
@@ -127,7 +148,7 @@ export async function gerarFichaPdf(exame, { nome, modelo }) {
         const n = (v[l.toLowerCase()] || {})[chave];
         if (!vazio(n)) noCentro(2, String(n), celula(2, chave, l), { tam: 10 });
       });
-      marca(2, celula(2, chave, 'SS'), !!(v.ss || {})[chave]);
+      marca(2, chave, 'SS', v.ss);
     });
   }
 

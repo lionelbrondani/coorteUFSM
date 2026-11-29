@@ -118,6 +118,12 @@ function numeroDaCelula(v) {
   return t !== '' && isFinite(Number(t)) ? Number(t) : '';
 }
 
+// Data AAAA-MM-DD ou '' (célula reformatada à mão).
+function dataDaCelula(v) {
+  const t = textoDaCelula(v);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '';
+}
+
 const ESTADO_DO_CODIGO = { 1: 'p', 0: 'a', 2: 'd', 9: 'x' };
 
 // Desfaz linhaColetas: reconstrói o exame a partir da linha da planilha. Célula inválida (corrigida à mão) vira vazio.
@@ -126,17 +132,26 @@ export function exameDeLinha(linha) {
   const supra = { ipv: {}, isg: {}, frp: {} };
   const sub = { ps: {}, nic: {}, ss: {} };
   const icdas = {};
+  // Casas 0/1 que deveriam ter valor e não têm: ficam vazias na ficha, nunca viram 0.
+  const semDado = { ipv: {}, isg: {}, frp: {}, ss: {} };
   DENTES.forEach(function (d) {
-    dentes[d] = ESTADO_DO_CODIGO[textoDaCelula(linha['DENTE_' + d])] || 'x';
+    dentes[d] = ESTADO_DO_CODIGO[textoDaCelula(linha['DENTE_' + d])] || '';
+    let temDado = false;
     sitiosDoDente(d).forEach(function (s) {
       SECOES_SUPRA.forEach(function (p) {
-        if (textoDaCelula(linha[p + '_' + s.chave]) === '1') supra[p.toLowerCase()][s.chave] = 1;
+        const v = textoDaCelula(linha[p + '_' + s.chave]);
+        if (v === '1') supra[p.toLowerCase()][s.chave] = 1;
+        if (v === '0' || v === '1') temDado = true;
+        else semDado[p.toLowerCase()][s.chave] = 1;
       });
       ['PS', 'NIC'].forEach(function (p) {
         const v = numeroDaCelula(linha[p + '_' + s.chave]);
-        if (v !== '' && Math.floor(v) === v && v >= 0 && v <= 12) sub[p.toLowerCase()][s.chave] = v;
+        if (v !== '' && Math.floor(v) === v && v >= 0 && v <= 12) { sub[p.toLowerCase()][s.chave] = v; temDado = true; }
       });
-      if (textoDaCelula(linha['SS_' + s.chave]) === '1') sub.ss[s.chave] = 1;
+      const ss = textoDaCelula(linha['SS_' + s.chave]);
+      if (ss === '1') sub.ss[s.chave] = 1;
+      if (ss === '0' || ss === '1') temDado = true;
+      else semDado.ss[s.chave] = 1;
     });
     FACES_ICDAS.forEach(function (f) {
       const s = textoDaCelula(linha['ICDAS_' + d + '_' + f]);
@@ -150,7 +165,10 @@ export function exameDeLinha(linha) {
       if (!face.s && !face.r) return;
       icdas[d] = icdas[d] || {};
       icdas[d][f] = face;
+      temDado = true;
     });
+    // Código do dente apagado ou errado: quem tem dados está presente.
+    if (!dentes[d]) dentes[d] = temDado ? 'p' : 'x';
   });
 
   let naoRealizadas = {};
@@ -158,6 +176,14 @@ export function exameDeLinha(linha) {
     const lido = JSON.parse(textoDaCelula(linha.naoRealizadas) || '{}');
     if (lido && typeof lido === 'object' && !Array.isArray(lido)) naoRealizadas = lido;
   } catch (e) { /* texto quebrado na planilha: nenhuma seção marcada */ }
+
+  DENTES.forEach(function (d) {
+    sitiosDoDente(d).forEach(function (s) {
+      const fora = !examinavel(dentes[d]);
+      ['ipv', 'isg', 'frp'].forEach(function (k) { if (fora || naoRealizadas.supra) delete semDado[k][s.chave]; });
+      if (fora || naoRealizadas.sub) delete semDado.ss[s.chave];
+    });
+  });
 
   const lat = numeroDaCelula(linha.latitude);
   const lng = numeroDaCelula(linha.longitude);
@@ -168,7 +194,7 @@ export function exameDeLinha(linha) {
     codigoPaciente: textoDaCelula(linha.codigoPaciente),
     pacienteNovo: null,
     onda: textoDaCelula(linha.onda),
-    dataExame: textoDaCelula(linha.dataExame),
+    dataExame: dataDaCelula(linha.dataExame),
     gps: lat === '' || lng === '' ? null : { lat: lat, lng: lng, precisao: numeroDaCelula(linha.precisaoGps) },
     examinador: textoDaCelula(linha.examinador),
     anotador: textoDaCelula(linha.anotador),
@@ -179,6 +205,7 @@ export function exameDeLinha(linha) {
     supra: supra,
     sub: sub,
     icdas: icdas,
+    semDado: semDado,
     naoRealizadas: naoRealizadas,
     versaoApp: textoDaCelula(linha.versaoApp),
   };

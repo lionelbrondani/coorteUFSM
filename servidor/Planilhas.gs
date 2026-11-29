@@ -39,12 +39,11 @@ function garantirPlanilhas_() {
   planilhaColetas_();
 }
 
-/** Cria na planilha SISTEMA as abas que uma versão nova acrescentou (a planilha pode ser de uma versão anterior). */
+/** Cria as abas que uma versão nova acrescentou. Só estas: uma aba essencial renomeada ou apagada precisa dar erro
+    (o exame espera na fila), nunca ser recriada vazia. */
 function garantirAbas_(ss) {
   const faltam = function () {
-    const tem = {};
-    ss.getSheets().forEach(function (sh) { tem[sh.getName()] = true; });
-    return Object.keys(CABECALHOS).filter(function (nome) { return !tem[nome]; });
+    return ['Fichas'].filter(function (nome) { return !ss.getSheetByName(nome); });
   };
   if (!faltam().length) return;
   comTrava_(function () {

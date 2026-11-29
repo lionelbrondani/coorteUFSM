@@ -143,3 +143,21 @@ test('exame incompleto (campos ausentes) ainda gera', async () => {
   const bytes = await gerarFichaPdf({ idExame: 'E', codigoPaciente: 'C', dataExame: '', dentes: dentesPadrao() }, { nome: '', modelo });
   assert.equal((await itens(bytes, 1)).n, 3);
 });
+
+test('sítio sem dado fica vazio no PDF, não zero', async () => {
+  const bytes = await gerar({ semDado: { ipv: { '16_V_D': 1 }, isg: {}, frp: {}, ss: { '16_V_V': 1 } } });
+  assert.equal(naCelula(await textos(bytes, 1), celula(1, '16_V_D', 'IPV')), '');
+  assert.equal(naCelula(await textos(bytes, 1), celula(1, '16_V_D', 'ISG')), '0');
+  assert.equal(naCelula(await textos(bytes, 2), celula(2, '16_V_V', 'SS')), '');
+});
+
+test('motivo longo de não realizado aparece inteiro, sem cortar', async () => {
+  const motivo = 'adolescente precisou sair antes do fim porque o responsável chegou e a escola encerrou as atividades mais cedo por causa do temporal que atingiu toda a região central';
+  const t = await textos(await gerar({ naoRealizadas: { sub: motivo } }), 2);
+  const inteiro = t.filter(i => i.y > 200 && i.y < 460).sort((a, b) => b.y - a.y).map(i => i.str).join(' ');
+  assert.equal(inteiro, 'Não realizado: ' + motivo);
+});
+
+test('sem data válida, o nome do arquivo continua legível', () => {
+  assert.equal(nomeArquivoFicha(exameDeTeste({ dataExame: '' })), 'sem-data_ABCD-2345_EXAME2345ABC.pdf');
+});

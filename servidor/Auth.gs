@@ -40,7 +40,11 @@ function comTrava_(fn) {
   try {
     return fn();
   } finally {
-    lock.releaseLock();
+    try {
+      SpreadsheetApp.flush(); // quem entrar depois precisa ver estas gravações (getLastRow + 1)
+    } finally {
+      lock.releaseLock();
+    }
   }
 }
 

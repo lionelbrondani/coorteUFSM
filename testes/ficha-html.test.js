@@ -48,3 +48,10 @@ test('nome escapado; data em DD/MM/AAAA; legenda do FRP', () => {
   assert.ok(h.includes('28/11/2026'));
   assert.ok(h.includes('FRP: fator retentivo de placa'));
 });
+
+test('sítio sem dado fica vazio, não zero', () => {
+  const h = fichaHtml(exameDeTeste({ semDado: { ipv: { '16_V_D': 1 }, isg: {}, frp: {}, ss: { '16_V_V': 1 } } }), { nome: '' });
+  assert.equal(casa(h, 'IPV', '16_V_D').texto, '');
+  assert.equal(casa(h, 'ISG', '16_V_D').texto, '0');
+  assert.equal(casa(h, 'SS', '16_V_V').texto, '');
+});

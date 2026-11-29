@@ -163,6 +163,7 @@ Faça estas três conferências uma vez, logo depois de implantar, **antes de te
 - "Coorte · Sistema" → aba `Pacientes`: a linha do paciente de teste (`=teste`).
 - "Coorte · Coletas" → aba `Coletas`: as linhas dos exames de teste.
 - "Coorte · Sistema" → aba `Recebidos`: as linhas dos envios de teste.
+- "Coorte · Sistema" → aba `Fichas`: as linhas dos exames de teste. No Drive, os PDFs de teste dentro de "Coorte · Fichas PDF" (apague os arquivos, não as pastas).
 - "Coorte · Sistema" → aba `Log`: as linhas de teste (opcional; o Log é só histórico).
 
 Mantenha as contas dos professores e alunos (aba `Usuarios`) e a linha de cabeçalho de cada aba. Se um exame de teste ficar em `COLETAS`, ele entra nos resultados da pesquisa.

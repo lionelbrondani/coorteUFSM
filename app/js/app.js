@@ -82,7 +82,9 @@ export async function navegar(nome, parametros) {
     return;
   }
   if (minha !== estado.ordem) return;
+  const saiuDoExame = estado.tela === 'exame' && nome !== 'exame';
   estado.tela = nome;
+  if (saiuDoExame && estado.sinc && estado.conta) enviarFichasPendentes(estado.conta).catch(e => console.error('Fichas pendentes', e));
   atualizarAvisos();
   container.innerHTML = '';
   container.classList.toggle('largo', nome === 'exame' || nome === 'ficha');
@@ -122,7 +124,7 @@ function iniciarSincronizacao() {
     } else if (decisao === 'nada' && resultado && resultado.atualizado && document.querySelector('#contador')) {
       navegar('inicio');
     }
-  }, { depois: enviarFichasPendentes });
+  }, { depois: conta => (estado.tela === 'exame' ? null : enviarFichasPendentes(conta)) }); // nunca durante um exame
 }
 
 async function entrou(conta, primeiroAcesso) {

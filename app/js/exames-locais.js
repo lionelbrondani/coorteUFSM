@@ -1,4 +1,4 @@
-// Cópia local dos exames já enviados (por conta) e abertura de um exame: fila, servidor ou cópia.
+// Cópia local dos exames já enviados (por conta) e abertura de um exame: servidor, cópia, fila ou rascunho.
 import { obter, gravar, remover, listar, listarPorEmail } from './db.js';
 import { chamar, ErroApi } from './api.js';
 
@@ -34,11 +34,15 @@ const USA_COPIA = ['REDE', 'INTERNO', 'SESSAO', 'DADOS'];
 
 export async function carregarExame(conta, idExame, { guardar = true } = {}) {
   const email = norm(conta.email);
-  const rascunho = await obter('rascunhos', idExame);
-  const local = rascunho && norm(rascunho.email) === email
-    ? rascunho
-    : ((await listarPorEmail('fila', email)).find(i => i.envio.idExame === idExame) || {}).envio;
-  if (local) return { exame: local, nome: await nomeNoAparelho(email, local), origem: 'aparelho' };
+  const doAparelho = async exame => ({ exame, nome: await nomeNoAparelho(email, exame), origem: 'aparelho' });
+  const sinc = await obter('cache', `${email}:sinc`);
+  const jaEnviado = ((sinc && sinc.dados && sinc.dados.meusExames) || []).some(e => e.idExame === idExame);
+  const naFila = ((await listarPorEmail('fila', email)).find(i => i.envio.idExame === idExame) || {}).envio;
+  if (!jaEnviado) { // só o aparelho conhece este exame
+    if (naFila) return doAparelho(naFila);
+    const rascunho = await obter('rascunhos', idExame);
+    if (rascunho && norm(rascunho.email) === email) return doAparelho(rascunho);
+  }
 
   const atual = (await obter('contas', email)) || conta;
   try {
@@ -49,6 +53,7 @@ export async function carregarExame(conta, idExame, { guardar = true } = {}) {
     if (!(e instanceof ErroApi) || !USA_COPIA.includes(e.codigo)) throw e;
   }
   const copia = await exameGuardado(email, idExame);
-  if (!copia) throw new Error('SEM_COPIA');
-  return { ...copia, origem: 'aparelho' };
+  if (copia) return { ...copia, origem: 'aparelho' };
+  if (naFila) return doAparelho(naFila);
+  throw new Error('SEM_COPIA');
 }

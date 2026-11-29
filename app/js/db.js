@@ -46,6 +46,23 @@ export const gravar = (store, valor) => transacao(store, 'readwrite', s => s.put
 export const remover = (store, chave) => transacao(store, 'readwrite', s => s.delete(chave));
 export const listarPorEmail = (store, email) => transacao(store, 'readonly', s => s.index('email').getAll(email));
 
+// Lê, muda e grava na mesma transação: nada escrito entre a leitura e a gravação se perde. Sem registro, não faz nada.
+export async function atualizar(store, chave, mudar) {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(store, 'readwrite');
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error || new Error('Transação abortada.'));
+    const s = t.objectStore(store);
+    s.get(chave).onsuccess = e => {
+      if (e.target.result === undefined) return;
+      const novo = mudar(e.target.result);
+      if (novo !== undefined) s.put(novo);
+    };
+  });
+}
+
 export async function pedirPersistencia() {
   const armazenamento = typeof navigator !== 'undefined' ? navigator.storage : null;
   if (!armazenamento || !armazenamento.persist) return false;

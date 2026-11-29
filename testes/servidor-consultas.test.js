@@ -107,3 +107,25 @@ test('planilha antiga sem a aba Fichas: a aba é criada e o resto não muda', ()
   assert.equal(JSON.stringify(sistema.abas.Pacientes), antes);
   assert.equal(sistema.ordem.filter(n => n === 'Fichas').length, 1);
 });
+
+test('aba essencial renomeada não é recriada vazia: o servidor falha sem responder errado', () => {
+  const { s, beto, paciente } = cenario();
+  s.avaliar("abaSistema_('Pacientes').setName('Pacientes antigo')");
+  const r = s.chamar('enviarExame', { envio: exameDeTeste({ idUsuario: beto.usuario.idUsuario, codigoPaciente: paciente }) }, beto.token);
+  assert.equal(r.codigo, 'INTERNO');
+  assert.equal(r.definitivo, false);
+  const sistema = Object.values(s.gas.banco().planilhas).find(p => p.nome.includes('Sistema'));
+  assert.ok(!sistema.ordem.includes('Pacientes'));
+});
+
+test('a trava só é solta depois de as gravações irem para a planilha', () => {
+  const { s } = cenario();
+  s.avaliar(`(function () {
+    globalThis.__ordem = [];
+    SpreadsheetApp.flush = function () { __ordem.push('flush'); };
+    const l = LockService.getScriptLock;
+    LockService.getScriptLock = function () { const t = l(); return { waitLock: t.waitLock, releaseLock: function () { __ordem.push('solta'); t.releaseLock(); } }; };
+    comTrava_(function () {});
+  })()`);
+  assert.equal(s.avaliar("__ordem.join(' ')"), 'flush solta');
+});

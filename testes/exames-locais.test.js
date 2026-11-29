@@ -116,3 +116,30 @@ test('exame na fila ou em andamento abre sem rede', async () => {
   assert.equal((await carregarExame(A, rascunho.idExame)).exame.idExame, rascunho.idExame);
   assert.ok(await obter('rascunhos', rascunho.idExame));
 });
+
+test('exame já enviado: rascunho que sobrou não vence o servidor nem a cópia', async () => {
+  const { rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  await sincronizar(A);
+  await gravar('rascunhos', { ...e, sub: { ps: { '16_V_D': 9 }, nic: {}, ss: {} } });
+  assert.equal((await carregarExame(A, e.idExame)).exame.sub.ps['16_V_D'], 3);
+  rede.cai = true;
+  assert.equal((await carregarExame(A, e.idExame)).exame.sub.ps['16_V_D'], 3);
+});
+
+test('a remoção da fila vem antes da cópia local', async () => {
+  const { A, exame } = await montarRede();
+  const e = exame(A);
+  await adicionarAFila(e);
+  const original = globalThis.IDBObjectStore.prototype.put;
+  let naFila = null;
+  globalThis.IDBObjectStore.prototype.put = function (v) {
+    if (v && typeof v.chave === 'string' && v.chave.startsWith('exame:')) {
+      const r = original.call(this, v);
+      naFila = itensDaFila(A.email).then(l => l.length);
+      return r;
+    }
+    return original.call(this, v);
+  };
+  try { await sincronizar(A); assert.equal(await naFila, 0); } finally { globalThis.IDBObjectStore.prototype.put = original; }
+});

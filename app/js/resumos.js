@@ -26,11 +26,14 @@ export function calcularResumos(exame) {
     sitiosDoDente(d).forEach(function (s) { chaves.push(s.chave); });
   });
 
-  function pct(marcados) {
-    if (!chaves.length) return VAZIO_RESUMOS;
+  // `sem`: sítios sem dado (célula apagada em COLETAS), fora da conta.
+  const semDado = exame.semDado || {};
+  function pct(marcados, sem) {
+    const com = chaves.filter(function (k) { return !(sem && sem[k]); });
+    if (!com.length) return VAZIO_RESUMOS;
     let n = 0;
-    chaves.forEach(function (k) { if (marcados && marcados[k]) n++; });
-    return arredondarResumo(n / chaves.length * 100, 1);
+    com.forEach(function (k) { if (marcados && marcados[k]) n++; });
+    return arredondarResumo(n / com.length * 100, 1);
   }
 
   function media(valores) {
@@ -61,10 +64,10 @@ export function calcularResumos(exame) {
 
   const semSupra = !!nao.supra, semSub = !!nao.sub, semIcdas = !!nao.icdas;
   return {
-    IPV_pct: semSupra ? VAZIO_RESUMOS : pct(supra.ipv),
-    ISG_pct: semSupra ? VAZIO_RESUMOS : pct(supra.isg),
-    FRP_pct: semSupra ? VAZIO_RESUMOS : pct(supra.frp),
-    SS_pct: semSub ? VAZIO_RESUMOS : pct(sub.ss),
+    IPV_pct: semSupra ? VAZIO_RESUMOS : pct(supra.ipv, semDado.ipv),
+    ISG_pct: semSupra ? VAZIO_RESUMOS : pct(supra.isg, semDado.isg),
+    FRP_pct: semSupra ? VAZIO_RESUMOS : pct(supra.frp, semDado.frp),
+    SS_pct: semSub ? VAZIO_RESUMOS : pct(sub.ss, semDado.ss),
     PS_media: semSub ? VAZIO_RESUMOS : media(sub.ps),
     NIC_media: semSub ? VAZIO_RESUMOS : media(sub.nic),
     PS4mais: semSub ? VAZIO_RESUMOS : ps4,

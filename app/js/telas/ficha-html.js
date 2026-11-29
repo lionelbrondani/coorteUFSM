@@ -39,9 +39,10 @@ function tabelaHtml(exame, linhas, valor) {
 
 export function tabelaSupraHtml(exame) {
   const s = exame.supra || {};
+  const sem = exame.semDado || {};
   return tabelaHtml(exame, ['IPV', 'ISG', 'FRP'], (l, chave) => {
     const marcada = !!(s[l.toLowerCase()] || {})[chave];
-    return { texto: marcada ? '1' : '0', marcada };
+    return { texto: marcada ? '1' : (sem[l.toLowerCase()] || {})[chave] ? '' : '0', marcada };
   });
 }
 
@@ -49,7 +50,7 @@ export function tabelaSubHtml(exame) {
   const s = exame.sub || {};
   return tabelaHtml(exame, ['PS', 'SS', 'NIC'], (l, chave) => {
     const v = (s[l.toLowerCase()] || {})[chave];
-    if (l === 'SS') return { texto: v ? '1' : '0', marcada: !!v };
+    if (l === 'SS') return { texto: v ? '1' : ((exame.semDado || {}).ss || {})[chave] ? '' : '0', marcada: !!v };
     return { texto: vazio(v) ? '' : String(v), marcada: false };
   });
 }

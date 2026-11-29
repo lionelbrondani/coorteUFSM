@@ -35,7 +35,8 @@ function exameVisivel_(idExame, usuario) {
 function obterExame_(d, usuario) {
   const linha = exameVisivel_(d.idExame, usuario);
   const paciente = lerTabela_(abaSistema_('Pacientes')).filter(function (p) { return p.codigo === linha.codigoPaciente; })[0];
-  registrar_(usuario.idUsuario, 'abrir exame', linha.idExame, '');
+  // O app busca o exame também para montar o PDF; no Log, isso não é alguém abrindo o exame.
+  registrar_(usuario.idUsuario, d.motivo === 'ficha' ? 'gerar ficha' : 'abrir exame', linha.idExame, '');
   return {
     exame: exameDeLinha(linha),
     nomePaciente: paciente ? paciente.nome : '',

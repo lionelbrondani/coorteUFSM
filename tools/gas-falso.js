@@ -123,6 +123,7 @@ export function criarGasFalso(opcoes = {}) {
   }
 
   const SpreadsheetApp = {
+    flush() {},
     create(nome) {
       const id = 'planilha-falsa-' + banco.proximoId++;
       banco.planilhas[id] = { nome, abas: { 'Página1': [] }, grade: { 'Página1': { linhas: 1000, colunas: 26 } }, ordem: ['Página1'] };
@@ -172,7 +173,7 @@ export function criarGasFalso(opcoes = {}) {
   };
   const iterador = lista => { let i = 0; return { hasNext: () => i < lista.length, next: () => lista[i++] }; };
   function Arquivo(id) {
-    return { getId: () => id, getName: () => drive().arquivos[id].nome, getUrl: () => 'https://drive.google.com/file/d/' + id + '/view', setTrashed() { delete drive().arquivos[id]; salvar(); return this; } };
+    return { getId: () => id, getName: () => drive().arquivos[id].nome, getUrl: () => 'https://drive.google.com/file/d/' + id + '/view', isTrashed: () => !!drive().arquivos[id].lixeira, setTrashed(v) { drive().arquivos[id].lixeira = v; salvar(); return this; } };
   }
   function novaPasta(nome, pai) {
     const id = 'pasta-falsa-' + banco.proximoId++;
@@ -185,6 +186,8 @@ export function criarGasFalso(opcoes = {}) {
       getId: () => id,
       getName: () => drive().pastas[id].nome,
       getUrl: () => 'https://drive.google.com/drive/folders/' + id,
+      isTrashed: () => !!drive().pastas[id].lixeira,
+      setTrashed(v) { drive().pastas[id].lixeira = v; salvar(); return this; },
       createFolder: nome => novaPasta(nome, id),
       getFoldersByName: nome => iterador(Object.entries(drive().pastas).filter(([, p]) => p.pai === id && p.nome === nome).map(([k]) => Pasta(k))),
       getFilesByName: nome => iterador(Object.entries(drive().arquivos).filter(([, a]) => a.pasta === id && a.nome === nome).map(([k]) => Arquivo(k))),
@@ -203,6 +206,7 @@ export function criarGasFalso(opcoes = {}) {
       return Pasta(id);
     },
   };
+  const pastaNaLixeira = id => { const p = drive().pastas[id]; return !!p.lixeira || (p.pai ? pastaNaLixeira(p.pai) : false); };
   const caminhoDaPasta = id => {
     const p = drive().pastas[id];
     return (p.pai ? caminhoDaPasta(p.pai) + '/' : '') + p.nome;
@@ -226,7 +230,8 @@ export function criarGasFalso(opcoes = {}) {
     leituras,
     banco: () => banco,
     zerar() { banco = novoBanco(); salvar(); },
-    arquivos: () => Object.values(drive().arquivos).map(a => ({ pasta: caminhoDaPasta(a.pasta), nome: a.nome, bytes: Buffer.from(a.base64, 'base64') })),
+    // Só o que está fora da lixeira (arquivo e pastas acima dele).
+    arquivos: () => Object.values(drive().arquivos).filter(a => !a.lixeira && !pastaNaLixeira(a.pasta)).map(a => ({ pasta: caminhoDaPasta(a.pasta), nome: a.nome, bytes: Buffer.from(a.base64, 'base64') })),
     planilhas: () => Object.entries(banco.planilhas).map(([id, p]) => ({ id, nome: p.nome, abas: [...p.ordem] })),
     // planilha: id ou parte do nome ("Sistema", "Coletas"); devolve as linhas como objetos de texto
     lerAba(planilha, aba) {

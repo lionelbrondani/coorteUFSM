@@ -85,5 +85,24 @@ test('exameDeLinha: valor inválido ou numérico na planilha', () => {
   Object.assign(l, { PS_16_V_D: 'abc', PS_16_V_V: 4, PS_16_V_M: '99', ICDAS_16_O: '9', DENTE_17: '', naoRealizadas: '{quebrado' });
   const v = exameDeLinha(l);
   assert.deepEqual(v.sub.ps, { '16_V_V': 4 });
-  assert.equal(v.icdas[16], undefined); assert.equal(v.dentes[17], 'x'); assert.deepEqual(v.naoRealizadas, {});
+  assert.equal(v.icdas[16], undefined); assert.equal(v.dentes[17], 'p', 'dente com dados e célula DENTE vazia'); assert.deepEqual(v.naoRealizadas, {});
+});
+test('exameDeLinha: célula 0/1 vazia ou inválida é "sem dado", não zero, e sai do denominador', () => {
+  const l = textoDe(linhaColetas(exameDeTeste({ sub: { ps: {}, nic: {}, ss: { '16_V_M': 1 } } }), metaDeTeste()));
+  Object.assign(l, { SS_16_V_D: '', SS_16_V_V: 'abc', IPV_16_V_D: '', FRP_16_V_D: 0 });
+  const v = exameDeLinha(l);
+  assert.deepEqual(v.semDado, { ipv: { '16_V_D': 1 }, isg: {}, frp: {}, ss: { '16_V_D': 1, '16_V_V': 1 } });
+  assert.equal(calcularResumos(v).SS_pct, 0.6); // 1 de 166
+});
+test('exameDeLinha: seção não realizada e dente ausente não contam como sem dado', () => {
+  const v = ida(exameDeTeste({ dentes: { ...dentesPadrao(), 17: 'a' }, naoRealizadas: { sub: 'x' } }));
+  assert.deepEqual(v.semDado, { ipv: {}, isg: {}, frp: {}, ss: {} });
+});
+test('exameDeLinha: DENTE inválido sem nenhum dado é não examinável; data inválida fica vazia', () => {
+  const l = textoDe(linhaColetas(exameDeTeste({ dentes: { ...dentesPadrao(), 17: 'a' } }), metaDeTeste()));
+  l.DENTE_17 = 'z';
+  l.dataExame = 'Sat Nov 28 2026 00:00:00 GMT-0300';
+  const v = exameDeLinha(l);
+  assert.equal(v.dentes[17], 'x');
+  assert.equal(v.dataExame, '');
 });

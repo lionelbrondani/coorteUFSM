@@ -17,7 +17,7 @@ export function opcoesDe(lista, campo) {
   return [...new Set(lista.map(e => e[campo]).filter(Boolean))].sort();
 }
 
-const vazio = v => (v === '' || v === null || v === undefined ? '—' : String(v).replace('.', ','));
+const vazio = v => (v === '' || v === null || v === undefined ? '—' : esc(String(v).replace('.', ',')));
 
 export async function render(container, ctx) {
   const rodape = '<button type="button" class="btn-sec" id="btn-voltar">Voltar</button>';
