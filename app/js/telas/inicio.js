@@ -3,6 +3,8 @@ import { gerarBackup, itensDaFila } from '../fila.js';
 import { contarMeusExames } from '../meus-exames.js';
 import { listarPorEmail } from '../db.js';
 import { sair } from '../auth.js';
+import { prontoOffline } from '../offline.js';
+import { CONFIG } from '../config.js';
 import { esc } from '../util.js';
 
 
@@ -24,6 +26,17 @@ export function baixarArquivo(nome, conteudo) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Diz se já dá para ir a campo; enquanto o app ainda está sendo guardado, confere de novo a cada 2 s.
+async function mostrarEstadoOffline(el) {
+  if (!('serviceWorker' in navigator)) return;
+  const pronto = await prontoOffline({ caches: globalThis.caches, controlador: navigator.serviceWorker.controller, versao: CONFIG.versao });
+  if (!el.isConnected) return;
+  el.hidden = false;
+  el.classList.toggle('pronto', pronto);
+  el.textContent = pronto ? 'Pronto para usar sem internet ✓' : 'Preparando o uso sem internet…';
+  if (!pronto) setTimeout(() => { if (el.isConnected) mostrarEstadoOffline(el); }, 2000);
+}
+
 export async function render(container, ctx) {
   const { conta } = ctx;
   const [{ total, naOnda }, rascunhos] = await Promise.all([
@@ -35,6 +48,7 @@ export async function render(container, ctx) {
     <section class="cartao">
       <h1>Olá, ${esc(conta.nome)}</h1>
       <p class="contador" id="contador">Meus exames: ${total} (${naOnda} nesta onda)</p>
+      <p class="estado-offline" id="estado-offline" role="status" hidden></p>
       ${conta.desativado ? '<div class="erro-texto">Sua conta foi desativada. Envie o que estiver guardado e fale com o professor.</div>' : ''}
     </section>
     <section class="cartao grade-inicio">
@@ -50,6 +64,7 @@ export async function render(container, ctx) {
       <button type="button" class="btn-sec btn-perigo" id="btn-sair">Sair</button>
     </section>`;
 
+  mostrarEstadoOffline(container.querySelector('#estado-offline'));
   container.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ctx.navegar(b.dataset.ir)));
   container.querySelectorAll('[data-continuar]').forEach(b =>
     b.addEventListener('click', () => ctx.navegar('exame', { idExame: b.dataset.continuar })));
