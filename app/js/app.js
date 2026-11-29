@@ -12,6 +12,7 @@ const TELAS = {
   'novo-exame': () => import('./telas/escolher-paciente.js'),
   exame: () => import('./telas/exame.js'),
   'meus-exames': () => import('./telas/meus-exames.js'),
+  'professor-exames': () => import('./telas/professor-exames.js'),
   ficha: () => import('./telas/ficha.js'),
   professor: () => import('./telas/professor.js'),
 };

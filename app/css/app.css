@@ -247,3 +247,5 @@ input[type=search], input[type=tel] {
 .ficha-icdas-dente { text-align: center; font-weight: 800; font-size: 13px; }
 .ficha-icdas-dente.apagado { opacity: .3; }
 .ficha-icdas .dente-svg .face { cursor: default; }
+.filtros-exames { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.lista + .btn-sec, #corpo + .btn-sec { margin-top: 14px; }

@@ -2,7 +2,7 @@
 import { DENTES, ehSuperior, examinavel, faceInterna, sitiosDaFace } from '../esquema.js';
 import { calcularResumos } from '../resumos.js';
 import { svgDente } from '../odontograma.js';
-import { esc } from '../util.js';
+import { esc, dataBr } from '../util.js';
 
 const ARCADAS = [['Superior', DENTES.filter(ehSuperior)], ['Inferior', DENTES.filter(d => !ehSuperior(d))]];
 const NOME_FACE = { V: 'vestibular', P: 'palatina', L: 'lingual' };
@@ -16,7 +16,6 @@ const INDICES = [
 const ESTADO = { a: 'ausente', d: 'decíduo', x: 'não examinável' };
 
 const vazio = v => v === undefined || v === null || v === '';
-const dataBr = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : iso || '—');
 const numero = (v, unidade) => (vazio(v) ? '—' : `${String(v).replace('.', ',')} ${unidade}`);
 
 // `valor(linha, chave)` devolve { texto, marcada } de uma casa de dente examinável.

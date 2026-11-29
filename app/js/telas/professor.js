@@ -49,6 +49,7 @@ export async function render(container, ctx) {
   const mensagemDe = e => (e instanceof ErroApi ? e.mensagem : 'Sem conexão com o servidor. Tente de novo.');
 
   container.innerHTML = `<section class="cartao"><h1>Área do professor</h1>
+      <button type="button" class="btn-pri" id="btn-exames">Ver exames</button>
       <button type="button" class="btn-sec" id="btn-inicio">Voltar ao início</button></section>
     <section class="cartao" id="sec-usuarios"><h2>Usuários</h2><div id="av-usuarios"></div><div id="lista-usuarios"><p class="sub">Carregando…</p></div>
       <h2>Novo usuário</h2>
@@ -69,6 +70,8 @@ export async function render(container, ctx) {
       <label class="campo"><span>Arquivo .json</span><input type="file" id="arquivo-backup" accept=".json,application/json"></label>
       <div id="previa-backup"></div></section>`;
   container.querySelector('#btn-inicio').addEventListener('click', () => ctx.navegar('inicio'));
+
+  container.querySelector('#btn-exames').addEventListener('click', () => ctx.navegar('professor-exames'));
 
   // ---- Usuários ----
   const listaEl = container.querySelector('#lista-usuarios');
