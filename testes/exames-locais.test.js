@@ -1,0 +1,118 @@
+import 'fake-indexeddb/auto';
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { montarRede, limparBanco } from './apoio-rede.js';
+import { adicionarAFila, itensDaFila, sincronizar } from '../app/js/fila.js';
+import { obter, gravar } from '../app/js/db.js';
+import { guardarExame, exameGuardado, apagarExamesGuardados, carregarExame } from '../app/js/exames-locais.js';
+
+beforeEach(limparBanco);
+
+test('exame confirmado sai da fila e fica guardado com o nome do paciente', async () => {
+  const { A, enviar } = await montarRede();
+  const e = await enviar(A);
+  const g = await exameGuardado(A.email, e.idExame);
+  assert.deepEqual(g.exame.sub, e.sub);
+  assert.equal(g.nome, 'Maria Silva');
+});
+
+test('paciente provisório: o nome guardado é o digitado no exame', async () => {
+  const { A, enviar } = await montarRede();
+  const e = await enviar(A, { codigoPaciente: 'P-2345-ABCD', pacienteNovo: { nome: 'João Novo', nascimento: '2013-01-02' } });
+  assert.equal((await exameGuardado(A.email, e.idExame)).nome, 'João Novo');
+});
+
+test('se a cópia local não puder ser gravada, a fila esvazia mesmo assim', async () => {
+  const { A, exame } = await montarRede();
+  const original = globalThis.IDBObjectStore.prototype.put;
+  globalThis.IDBObjectStore.prototype.put = function (v) {
+    if (v && typeof v.chave === 'string' && v.chave.startsWith('exame:')) throw new DOMException('cheio', 'QuotaExceededError');
+    return original.call(this, v);
+  };
+  try {
+    const e = exame(A);
+    await adicionarAFila(e);
+    await sincronizar(A);
+    assert.equal((await itensDaFila(A.email)).length, 0);
+    assert.equal(await exameGuardado(A.email, e.idExame), null);
+  } finally {
+    globalThis.IDBObjectStore.prototype.put = original;
+  }
+});
+
+test('uma conta não lê a cópia da outra; apagar só as de uma conta', async () => {
+  await guardarExame('a@x.com', { idExame: 'E1' }, 'Ana');
+  await guardarExame('b@x.com', { idExame: 'E2' }, 'Beto');
+  assert.equal(await exameGuardado('b@x.com', 'E1'), null);
+  await apagarExamesGuardados('a@x.com');
+  assert.equal(await exameGuardado('a@x.com', 'E1'), null);
+  assert.ok(await exameGuardado('b@x.com', 'E2'));
+});
+
+test('conta desativada: as cópias dela somem', async () => {
+  const { s, prof, A, B, enviar } = await montarRede();
+  const ea = await enviar(A);
+  const eb = await enviar(B);
+  s.chamar('desativarUsuario', { idUsuario: A.idUsuario }, prof.token);
+  await sincronizar(A);
+  assert.equal(await exameGuardado(A.email, ea.idExame), null);
+  assert.ok(await exameGuardado(B.email, eb.idExame));
+});
+
+test('carregarExame: servidor responde, atualiza a cópia', async () => {
+  const { s, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  s.avaliar(`(function(){ const l = linhaDeColetas_('${e.idExame}'); atualizarObjeto_(abaColetas_(), l._linha, { PS_16_V_D: 7 }); })()`);
+  const r = await carregarExame(A, e.idExame);
+  assert.equal(r.origem, 'servidor');
+  assert.equal(r.exame.sub.ps['16_V_D'], 7);
+  assert.equal(r.nome, 'Maria Silva');
+  assert.equal((await exameGuardado(A.email, e.idExame)).exame.sub.ps['16_V_D'], 7);
+});
+
+test('carregarExame sem rede: com cópia abre do aparelho; sem cópia, SEM_COPIA', async () => {
+  const { rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  rede.cai = true;
+  const r = await carregarExame(A, e.idExame);
+  assert.equal(r.origem, 'aparelho');
+  assert.equal(r.nome, 'Maria Silva');
+  await assert.rejects(carregarExame(A, 'OUTRO2345678'), { message: 'SEM_COPIA' });
+});
+
+test('carregarExame com servidor antigo (ação desconhecida) usa a cópia', async () => {
+  const { rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  rede.alterar = (acao, r) => (acao === 'obterExame' ? { ok: false, codigo: 'DADOS', mensagem: 'Ação desconhecida.', definitivo: true } : r);
+  assert.equal((await carregarExame(A, e.idExame)).origem, 'aparelho');
+});
+
+test('carregarExame: negado pelo servidor não cai na cópia', async () => {
+  const { A, B, enviar } = await montarRede();
+  const e = await enviar(A);
+  await assert.rejects(carregarExame(B, e.idExame), { codigo: 'NEGADO' });
+});
+
+test('guardar: false não grava cópia', async () => {
+  const { prof, rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  const conta = { email: 'prof@exemplo.com', idUsuario: prof.usuario.idUsuario, token: prof.token, perfil: 'professor' };
+  await carregarExame(conta, e.idExame, { guardar: false });
+  assert.equal(await exameGuardado(conta.email, e.idExame), null);
+  rede.cai = true;
+  await assert.rejects(carregarExame(conta, e.idExame, { guardar: false }), { message: 'SEM_COPIA' });
+});
+
+test('exame na fila ou em andamento abre sem rede', async () => {
+  const { rede, A, exame } = await montarRede();
+  const naFila = exame(A, { codigoPaciente: 'P-2345-ABCD', pacienteNovo: { nome: 'João Novo', nascimento: '2013-01-02' } });
+  const rascunho = exame(A);
+  await adicionarAFila(naFila);
+  await gravar('rascunhos', rascunho);
+  rede.cai = true;
+  const r = await carregarExame(A, naFila.idExame);
+  assert.equal(r.nome, 'João Novo');
+  assert.equal(r.origem, 'aparelho');
+  assert.equal((await carregarExame(A, rascunho.idExame)).exame.idExame, rascunho.idExame);
+  assert.ok(await obter('rascunhos', rascunho.idExame));
+});

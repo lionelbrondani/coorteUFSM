@@ -411,3 +411,27 @@ test('I4: conta B com sessão vencida ou desativada não é enviada pelo ciclo d
   assert.equal(rede.chamadas.filter(c => c.acao === 'enviarExame').length, 0);
   assert.equal((await itensDaFila(B.email)).length, 1);
 });
+
+test('ciclo: `depois` roda ao fim, não segura o ciclo, e o erro dele só vai ao console', async () => {
+  const { A } = await montar();
+  const erros = [];
+  const original = console.error;
+  console.error = (...a) => erros.push(a);
+  let soltar;
+  const chamadas = [];
+  const ciclo = iniciarCicloSincronizacao(async () => A, () => {}, {
+    intervaloMs: 20,
+    depois: conta => { chamadas.push(conta.email); return chamadas.length === 1 ? new Promise((_, rej) => { soltar = rej; }) : Promise.resolve(); },
+  });
+  try {
+    await ate(() => chamadas.length >= 1);
+    await ciclo.sincronizarAgora(); // não espera o primeiro `depois`, que ainda está pendente
+    soltar(new Error('pdf'));
+    await ate(() => erros.length >= 1);
+    const antes = chamadas.length;
+    await ate(() => chamadas.length > antes); // também no intervalo com a fila vazia
+  } finally {
+    ciclo.parar();
+    console.error = original;
+  }
+});

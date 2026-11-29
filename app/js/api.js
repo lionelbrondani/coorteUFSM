@@ -15,9 +15,9 @@ export class ErroApi extends Error {
 
 const erroRede = () => new ErroApi('REDE', 'Sem resposta válida do servidor.', false);
 
-export async function chamar(acao, dados, token) {
+export async function chamar(acao, dados, token, { tempoLimiteMs = TEMPO_LIMITE_MS } = {}) {
   const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+  const timer = setTimeout(() => controle.abort(), tempoLimiteMs);
   let resposta;
   try {
     const res = await globalThis.fetch(CONFIG.urlApi, {

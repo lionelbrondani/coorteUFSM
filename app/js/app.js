@@ -1,6 +1,7 @@
 // Roteador de telas, barra da fila, aviso de nova versão e ciclo de sincronização.
 import { contaAtual, exigeSenha, registrarUso } from './auth.js';
 import { itensDaFila, iniciarCicloSincronizacao } from './fila.js';
+import { enviarFichasPendentes } from './fichas.js';
 import { pedirPersistencia } from './db.js';
 import { decidirAposSincronizar, textoBannerSessao, precisaAvisoIos, TEXTO_AVISO_IOS } from './roteamento.js';
 
@@ -118,7 +119,7 @@ function iniciarSincronizacao() {
     } else if (decisao === 'nada' && resultado && resultado.atualizado && document.querySelector('#contador')) {
       navegar('inicio');
     }
-  });
+  }, { depois: enviarFichasPendentes });
 }
 
 async function entrou(conta, primeiroAcesso) {

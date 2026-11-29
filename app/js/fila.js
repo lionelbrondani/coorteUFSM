@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { obter, gravar, remover, listarPorEmail, listar } from './db.js';
 import { chamar, ErroApi } from './api.js';
+import { guardarExame, apagarExamesGuardados, nomeNoAparelho } from './exames-locais.js';
 
 const norm = email => String(email || '').trim().toLowerCase();
 const chaveSinc = email => `${email}:sinc`;
@@ -71,6 +72,8 @@ async function processarFila(email, contaRecebida) {
       if (atual) await gravar('fila', { ...atual, erro: e.mensagem });
       continue;
     }
+    // Cópia para rever sem internet; se não der (aparelho cheio), o exame confirmado sai da fila do mesmo jeito.
+    try { await guardarExame(email, item.envio, await nomeNoAparelho(email, item.envio)); } catch { /* o servidor já tem o exame */ }
     await remover('fila', item.idEnvio);
     enviados += 1;
   }
@@ -96,6 +99,7 @@ export async function sincronizar(conta) {
       await atualizarConta(email, { precisaLogin: true });
     } else if (e.codigo === 'DESATIVADO' && (await itensDaFila(email)).length === 0) {
       await remover('cache', chaveSinc(email));
+      await apagarExamesGuardados(email);
       await atualizarConta(email, { desativado: true });
     }
     return { fila, atualizado: false };
@@ -134,17 +138,27 @@ export function iniciarCicloSincronizacao(obterConta, aoAtualizar, opcoes = {}) 
     try { aoAtualizar(valor); } catch (e) { console.error('Ciclo de sincronização: a função aoAtualizar lançou um erro.', e); }
   };
 
+  // Trabalho extra ao fim do ciclo (fichas em PDF): nunca é esperado, para não segurar o envio de exames.
+  function depois(conta) {
+    if (parado || !opcoes.depois) return;
+    Promise.resolve().then(() => opcoes.depois(conta)).catch(e => console.error('Trabalho após a sincronização falhou.', e));
+  }
+
   async function executar(soComFila) {
     try {
       const conta = await obterConta();
       if (!conta) return null;
       const minhaFila = (await itensDaFila(conta.email)).length;
-      if (soComFila && minhaFila === 0 && (await outrasContasComFila(conta.email)).length === 0) return null;
+      if (soComFila && minhaFila === 0 && (await outrasContasComFila(conta.email)).length === 0) {
+        depois(conta);
+        return null;
+      }
       const resultado = soComFila && minhaFila === 0
         ? { fila: { enviados: 0, pendentes: 0, erros: 0 }, atualizado: false }
         : await sincronizar(conta);
       await enviarOutrasFilas(conta.email);
       avisar(resultado);
+      depois(conta);
       return resultado;
     } catch (erro) {
       avisar({ erro });
