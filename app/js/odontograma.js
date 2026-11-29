@@ -18,7 +18,7 @@ export function nomeFace(d, f) {
 
 // Faces em coordenadas de 0 a 1. Superiores: vestibular em cima; inferiores: embaixo.
 // Mesial sempre voltada para a linha média.
-function geometria(d) {
+export function geometria(d) {
   const u = Number(d) % 10;
   const c = u <= 3 ? { x1: .22, x2: .78, y1: .40, y2: .60 }
     : u <= 5 ? { x1: .32, x2: .68, y1: .32, y2: .68 }
