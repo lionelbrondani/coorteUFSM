@@ -107,3 +107,79 @@ export function linhaColetas(exame, meta) {
   linha.naoRealizadas = Object.keys(nao).length ? JSON.stringify(nao) : '';
   return linha;
 }
+
+function textoDaCelula(v) {
+  return v === undefined || v === null ? '' : String(v).trim();
+}
+
+// Número da célula (aceita vírgula decimal) ou '' se não for número.
+function numeroDaCelula(v) {
+  const t = textoDaCelula(v).replace(',', '.');
+  return t !== '' && isFinite(Number(t)) ? Number(t) : '';
+}
+
+const ESTADO_DO_CODIGO = { 1: 'p', 0: 'a', 2: 'd', 9: 'x' };
+
+// Desfaz linhaColetas: reconstrói o exame a partir da linha da planilha. Célula inválida (corrigida à mão) vira vazio.
+export function exameDeLinha(linha) {
+  const dentes = {};
+  const supra = { ipv: {}, isg: {}, frp: {} };
+  const sub = { ps: {}, nic: {}, ss: {} };
+  const icdas = {};
+  DENTES.forEach(function (d) {
+    dentes[d] = ESTADO_DO_CODIGO[textoDaCelula(linha['DENTE_' + d])] || 'x';
+    sitiosDoDente(d).forEach(function (s) {
+      SECOES_SUPRA.forEach(function (p) {
+        if (textoDaCelula(linha[p + '_' + s.chave]) === '1') supra[p.toLowerCase()][s.chave] = 1;
+      });
+      ['PS', 'NIC'].forEach(function (p) {
+        const v = numeroDaCelula(linha[p + '_' + s.chave]);
+        if (v !== '' && Math.floor(v) === v && v >= 0 && v <= 12) sub[p.toLowerCase()][s.chave] = v;
+      });
+      if (textoDaCelula(linha['SS_' + s.chave]) === '1') sub.ss[s.chave] = 1;
+    });
+    FACES_ICDAS.forEach(function (f) {
+      const s = textoDaCelula(linha['ICDAS_' + d + '_' + f]);
+      const a = textoDaCelula(linha['ATIV_' + d + '_' + f]);
+      const r = textoDaCelula(linha['REST_' + d + '_' + f]);
+      const face = {
+        s: /^[0-6]$/.test(s) ? s : '',
+        a: a === 'a' || a === 'i' ? a : '',
+        r: ['CIV', 'RC', 'AMG', 'RP'].indexOf(r) >= 0 ? r : '',
+      };
+      if (!face.s && !face.r) return;
+      icdas[d] = icdas[d] || {};
+      icdas[d][f] = face;
+    });
+  });
+
+  let naoRealizadas = {};
+  try {
+    const lido = JSON.parse(textoDaCelula(linha.naoRealizadas) || '{}');
+    if (lido && typeof lido === 'object' && !Array.isArray(lido)) naoRealizadas = lido;
+  } catch (e) { /* texto quebrado na planilha: nenhuma seção marcada */ }
+
+  const lat = numeroDaCelula(linha.latitude);
+  const lng = numeroDaCelula(linha.longitude);
+  const orto = textoDaCelula(linha.aparelhoOrto);
+  return {
+    idExame: textoDaCelula(linha.idExame),
+    idUsuario: textoDaCelula(linha.aluno),
+    codigoPaciente: textoDaCelula(linha.codigoPaciente),
+    pacienteNovo: null,
+    onda: textoDaCelula(linha.onda),
+    dataExame: textoDaCelula(linha.dataExame),
+    gps: lat === '' || lng === '' ? null : { lat: lat, lng: lng, precisao: numeroDaCelula(linha.precisaoGps) },
+    examinador: textoDaCelula(linha.examinador),
+    anotador: textoDaCelula(linha.anotador),
+    peso: numeroDaCelula(linha.peso),
+    altura: numeroDaCelula(linha.altura),
+    aparelhoOrto: orto === '0' || orto === '1' ? Number(orto) : '',
+    dentes: dentes,
+    supra: supra,
+    sub: sub,
+    icdas: icdas,
+    naoRealizadas: naoRealizadas,
+    versaoApp: textoDaCelula(linha.versaoApp),
+  };
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { dentesPadrao } from '../app/js/esquema.js';
 import { calcularResumos } from '../app/js/resumos.js';
-import { colunasColetas, linhaColetas } from '../app/js/tabulacao.js';
+import { colunasColetas, linhaColetas, exameDeLinha } from '../app/js/tabulacao.js';
 import { exameDeTeste, metaDeTeste } from './apoio.js';
 
 test('1488 colunas únicas', () => { const c = colunasColetas(); assert.equal(c.length, 1488); assert.equal(new Set(c).size, 1488); });
@@ -57,4 +57,33 @@ test('ICDAS/ATIV/REST e naoRealizadas em JSON', () => {
   assert.equal(l.IPV_16_V_D, ''); assert.equal(l.naoRealizadas, JSON.stringify({ supra: 'sem tempo' }));
   assert.equal(linhaColetas(exameDeTeste(), metaDeTeste()).naoRealizadas, '');
   assert.equal(l.latitude, -29.7); assert.equal(l.codigoPaciente, 'ABCD-2345'); assert.equal(l.idadeMeses, 150);
+});
+
+// Como a planilha devolve: tudo texto.
+const textoDe = l => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, v == null ? '' : String(v)]));
+const ida = ex => exameDeLinha(textoDe(linhaColetas(ex, metaDeTeste())));
+test('exameDeLinha desfaz linhaColetas', () => {
+  const ex = exameDeTeste({ dentes: { ...dentesPadrao(), 17: 'a', 16: 'd', 15: 'x' },
+    supra: { ipv: { '14_V_D': 1 }, isg: { '46_L_M': 1 }, frp: {} },
+    sub: { ps: { '14_V_D': 3, '14_V_V': 0 }, nic: { '14_V_D': 12 }, ss: { '14_V_D': 1 } },
+    icdas: { 14: { O: { s: '2', a: 'a', r: '' }, V: { s: '', a: '', r: 'RC' } } } });
+  const v = ida(ex);
+  for (const c of ['dentes', 'supra', 'sub', 'icdas', 'naoRealizadas', 'gps', 'peso', 'altura', 'aparelhoOrto', 'dataExame', 'examinador', 'anotador', 'idExame', 'codigoPaciente']) assert.deepEqual(v[c], ex[c], c);
+  assert.deepEqual(calcularResumos(v), calcularResumos(ex));
+  assert.equal(v.idUsuario, 'Aluno Um');
+  assert.equal(v.pacienteNovo, null);
+});
+test('exameDeLinha mantém seções não realizadas', () => {
+  assert.deepEqual(ida(exameDeTeste({ naoRealizadas: { sub: 'recusou' } })).naoRealizadas, { sub: 'recusou' });
+});
+test('exameDeLinha: sem GPS, sem peso e sem aparelho ficam vazios', () => {
+  const v = ida(exameDeTeste({ gps: null, peso: '', altura: '', aparelhoOrto: '' }));
+  assert.equal(v.gps, null); assert.equal(v.peso, ''); assert.equal(v.altura, ''); assert.equal(v.aparelhoOrto, '');
+});
+test('exameDeLinha: valor inválido ou numérico na planilha', () => {
+  const l = textoDe(linhaColetas(exameDeTeste(), metaDeTeste()));
+  Object.assign(l, { PS_16_V_D: 'abc', PS_16_V_V: 4, PS_16_V_M: '99', ICDAS_16_O: '9', DENTE_17: '', naoRealizadas: '{quebrado' });
+  const v = exameDeLinha(l);
+  assert.deepEqual(v.sub.ps, { '16_V_V': 4 });
+  assert.equal(v.icdas[16], undefined); assert.equal(v.dentes[17], 'x'); assert.deepEqual(v.naoRealizadas, {});
 });
