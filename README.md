@@ -38,7 +38,8 @@ Sobre o comando de criação: no clasp 3.x o nome oficial é `clasp create-scrip
 ### 3. Enviar o servidor
 
 ```
-npm run montar && clasp push
+npm run montar
+clasp push
 ```
 
 ### 4. Implantar o App da Web
@@ -118,7 +119,7 @@ Antes de ir a campo, com um tablet:
 A cada mudança no aplicativo (qualquer arquivo dentro de `app/`):
 
 1. Mude o número da versão **nos dois lugares, iguais**: `CONFIG.versao` em `app/js/config.js` e `VERSAO` em `app/sw.js`. (O teste `testes/sw.test.js` falha se forem diferentes.)
-2. Rode `npm run montar && clasp push`.
+2. Rode `npm run montar` e, em seguida, `clasp push`.
 3. No editor do Apps Script: **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**.
 4. Guarde e publique: `git add -A`, `git commit -m "Versão 1.0.1"` (com o número da nova versão) e `git push`. Sem o `commit`, a mudança não chega ao Pages.
 

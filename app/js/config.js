@@ -1,5 +1,5 @@
 // Configuração do app e listas de apoio (copiadas da Ficha PED).
-const URL_APPS_SCRIPT = 'COLE_AQUI_O_LINK_EXEC'; // substituído na publicação
+const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxAVzSAKH2uZ-BzIRUnJVbLiQmzQ1ig7HPmzpbJZ8d9DsSNdDd0ynldFz88nLgt5CP2/exec'; // substituído na publicação
 
 const local = typeof location !== 'undefined' ? ['localhost', '127.0.0.1'].includes(location.hostname) : true;
 
