@@ -1,0 +1,49 @@
+// Tela Ficha: exame completo, somente leitura, com download do PDF.
+import { carregarExame } from '../exames-locais.js';
+import { baixarFicha } from '../fichas.js';
+import { ErroApi } from '../api.js';
+import { fichaHtml } from './ficha-html.js';
+import { esc } from '../util.js';
+
+function mensagem(e) {
+  if (e && e.message === 'SEM_COPIA') return 'Este exame precisa de internet para abrir.';
+  if (e instanceof ErroApi) return e.mensagem;
+  return 'Não foi possível abrir este exame.';
+}
+
+export async function render(container, ctx) {
+  const { idExame, voltar = 'meus-exames', guardar = true } = ctx.parametros;
+  const rodape = '<section class="cartao rodape-inicio"><button type="button" class="btn-sec" id="btn-voltar">Voltar</button></section>';
+  const ligarVoltar = () => container.querySelector('#btn-voltar').addEventListener('click', () => ctx.navegar(voltar, ctx.parametros.filtros ? { filtros: ctx.parametros.filtros } : undefined));
+  container.innerHTML = `<section class="cartao"><h1>Ficha do exame</h1><p class="sub" id="ficha-estado" role="status">Carregando…</p></section>${rodape}`;
+  ligarVoltar();
+  const estado = container.querySelector('#ficha-estado');
+
+  let dados;
+  try {
+    dados = await carregarExame(ctx.conta, idExame, { guardar });
+  } catch (e) {
+    if (estado.isConnected) estado.outerHTML = `<div class="erro-texto">${esc(mensagem(e))}</div>`;
+    return;
+  }
+  if (!estado.isConnected) return; // saiu da tela enquanto carregava
+  const { exame, nome, origem } = dados;
+  container.innerHTML = `<section class="cartao ficha-topo"><div><h1>Ficha do exame</h1>
+      ${origem === 'aparelho' ? '<p class="sub">Cópia guardada no aparelho.</p>' : ''}</div>
+      <button type="button" class="btn-pri" id="btn-pdf">Baixar PDF</button></section>
+    ${fichaHtml(exame, { nome })}${rodape}`;
+  ligarVoltar();
+  const botao = container.querySelector('#btn-pdf');
+  botao.addEventListener('click', async () => {
+    botao.disabled = true;
+    botao.textContent = 'Gerando…';
+    try {
+      await baixarFicha(exame, nome);
+    } catch (e) {
+      console.error(e);
+      ctx.avisar('Não foi possível gerar o PDF. Tente de novo.', 'erro');
+    }
+    botao.disabled = false;
+    botao.textContent = 'Baixar PDF';
+  });
+}

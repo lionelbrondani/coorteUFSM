@@ -8,7 +8,6 @@ import { DENTES, FACES_ICDAS, sitiosDoDente, dentesPadrao } from '../app/js/esqu
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const modelo = new Uint8Array(readFileSync(path.join(raiz, 'app', 'ficha', 'ficha-2026.pdf')));
 const destino = path.join(raiz, 'test-results');
-mkdirSync(destino, { recursive: true });
 
 export function exameCheio(extra) {
   const e = {
@@ -36,12 +35,15 @@ export function exameCheio(extra) {
   return Object.assign(e, extra);
 }
 
-const casos = {
-  cheia: exameCheio(),
-  ausentes: exameCheio({ dentes: { ...dentesPadrao(), 17: 'a', 46: 'a', 25: 'x', 13: 'd', 33: 'd' }, aparelhoOrto: 1 }),
-  'nao-realizada': exameCheio({ naoRealizadas: { sub: 'adolescente não quis continuar', icdas: 'sem tempo' } }),
-};
-for (const [nome, exame] of Object.entries(casos)) {
-  writeFileSync(path.join(destino, `ficha-${nome}.pdf`), await gerarFichaPdf(exame, { nome: 'Adolescente de Exemplo da Silva', modelo }));
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  mkdirSync(destino, { recursive: true });
+  const casos = {
+    cheia: exameCheio(),
+    ausentes: exameCheio({ dentes: { ...dentesPadrao(), 17: 'a', 46: 'a', 25: 'x', 13: 'd', 33: 'd' }, aparelhoOrto: 1 }),
+    'nao-realizada': exameCheio({ naoRealizadas: { sub: 'adolescente não quis continuar', icdas: 'sem tempo' } }),
+  };
+  for (const [nome, exame] of Object.entries(casos)) {
+    writeFileSync(path.join(destino, `ficha-${nome}.pdf`), await gerarFichaPdf(exame, { nome: 'Adolescente de Exemplo da Silva', modelo }));
+  }
+  console.log('Fichas de exemplo em', destino);
 }
-console.log('Fichas de exemplo em', destino);

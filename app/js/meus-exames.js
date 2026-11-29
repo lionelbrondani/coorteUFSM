@@ -14,6 +14,7 @@ export async function listaMeusExames(email) {
     itens.set(e.idExame, {
       idExame: e.idExame, codigoPaciente: e.codigoPaciente, nomePaciente: nomeDe(e.codigoPaciente),
       dataExame: e.dataExame || '', situacao: 'enviado', ordem: e.recebidoEm || '',
+      pdfPendente: e.temPdf === false,
       resumo: { IPV_pct: e.IPV_pct, ISG_pct: e.ISG_pct, PS_media: e.PS_media, ICDAS_lesoes: e.ICDAS_lesoes },
     });
   }

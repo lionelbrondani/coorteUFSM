@@ -40,6 +40,8 @@ const ARQUIVOS = [
   'js/telas/exame-supra.js',
   'js/telas/exame-revisar.js',
   'js/telas/exame.js',
+  'js/telas/ficha-html.js',
+  'js/telas/ficha.js',
   'js/telas/inicio.js',
   'js/telas/login.js',
   'js/telas/meus-exames.js',

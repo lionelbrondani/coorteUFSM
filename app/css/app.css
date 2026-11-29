@@ -218,3 +218,32 @@ input[type=search], input[type=tel] {
 .resumo-indices { flex-basis: 100%; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .resumo-indices dt { font-weight: 600; }
 .resumo-indices dd { margin: 0; }
+.item-exame-corpo { cursor: pointer; }
+.item-exame-corpo .sub { margin: 0; }
+.abrir-ficha { color: var(--azul); font-weight: 700; font-size: 14px; }
+.lista-exames .resumo-indices { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; color: var(--suave); }
+.lista-exames .resumo-indices dd { margin-right: 10px; }
+
+/* Ficha (leitura) */
+.ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ficha-dados { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin: 0; }
+.ficha-dados dt { font-size: 12.5px; font-weight: 600; color: var(--suave); }
+.ficha-dados dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ficha-rolagem { overflow-x: auto; margin-bottom: 14px; -webkit-overflow-scrolling: touch; }
+.ficha-tabela { border-collapse: collapse; width: 100%; min-width: 900px; table-layout: fixed; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ficha-tabela th, .ficha-tabela td { border: 1px solid #b6c0cc; padding: 0; height: 24px; text-align: center; overflow: hidden; }
+.ficha-tabela tr > th:first-child { width: 78px; text-align: left; padding: 0 6px; font-size: 12px; background: #fff; position: sticky; left: 0; z-index: 1; }
+.ficha-tabela td.inicio, .ficha-dente { border-left: 2px solid #5c6878; }
+.ficha-dente small { display: block; font-size: 9px; font-weight: 600; color: var(--sim); line-height: 1; }
+.ficha-letras th { font-size: 11px; color: var(--suave); background: #f2f4f7; }
+.ficha-tabela .apagado { background: #e6eaef; color: #8b95a3; }
+.ficha-tabela td { color: #7a8594; }
+.ficha-tabela td[data-linha=PS], .ficha-tabela td[data-linha=NIC] { color: var(--texto); font-weight: 600; }
+.ficha-tabela td.marcada { color: #1b1b1b; font-weight: 800; }
+.ficha-tabela td.marcada[data-linha=IPV] { background: #ffd43b; }
+.ficha-tabela td.marcada[data-linha=ISG], .ficha-tabela td.marcada[data-linha=SS] { background: #e03131; color: #fff; }
+.ficha-tabela td.marcada[data-linha=FRP] { background: #7048e8; color: #fff; }
+.ficha-icdas { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; min-width: 820px; }
+.ficha-icdas-dente { text-align: center; font-weight: 800; font-size: 13px; }
+.ficha-icdas-dente.apagado { opacity: .3; }
+.ficha-icdas .dente-svg .face { cursor: default; }
