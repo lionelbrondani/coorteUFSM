@@ -1,5 +1,6 @@
 // Escreve o exame por cima do PDF original da ficha. Sem DOM: roda no navegador e nos testes.
-import { DENTES, FACES_ICDAS, examinavel, sitiosDoDente } from './esquema.js';
+import { DENTES, FACES_ICDAS, ehSuperior, examinavel, sitiosDoDente } from './esquema.js';
+import { numeroDeciduo } from './dentes.js';
 import { geometria, valorIcdas, codigoIcdas } from './odontograma.js';
 import { CABECALHO, celula, faixasDoDente, caixaNumero, caixaTabela, caixaDente } from './ficha-medidas.js';
 
@@ -98,7 +99,7 @@ export async function gerarFichaPdf(exame, { nome, modelo }) {
       }
       if (dentes[d] === 'd') {
         const c = caixaNumero(pagina, d);
-        paginas[pagina - 1].drawText('d', { x: (c.x1 + c.x2) / 2 + 9, y: c.y1 + 4, size: 9, font: negrito, color: tinta });
+        paginas[pagina - 1].drawText(numeroDeciduo(d) || 'd', { x: (c.x1 + c.x2) / 2 + 9, y: c.y1 + 4, size: 9, font: negrito, color: tinta });
       }
       sitiosDoDente(d).forEach(s => escrever(s.chave));
     });
@@ -166,6 +167,10 @@ export async function gerarFichaPdf(exame, { nome, modelo }) {
         tracoSemExame(3, d, [{ x: c.x1, y: c.y1 }, { x: c.x2, y: c.y2 }]);
         tracoSemExame(3, d, [{ x: c.x1, y: c.y2 }, { x: c.x2, y: c.y1 }]);
         return;
+      }
+      if (dentes[d] === 'd' && numeroDeciduo(d)) {
+        const y = ehSuperior(d) ? c.y2 + 5 : c.y1 - 11;
+        pagina.drawText(numeroDeciduo(d), { x: c.x2 - 11, y, size: 8, font: negrito, color: tinta });
       }
       const g = geometria(d);
       FACES_ICDAS.forEach(f => {

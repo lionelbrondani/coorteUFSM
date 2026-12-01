@@ -10,9 +10,9 @@ const casa = (html, linha, chave) => {
   return { texto: m[1], tag: m[0] };
 };
 
-test('ordem do papel: cabeçalho, supra, sub, ICDAS, índices', () => {
+test('ordem da ficha: cabeçalho, supra, sub (PS, NIC, SS), ICDAS, índices', () => {
   const h = fichaHtml(exameDeTeste(), { nome: 'Maria Silva' });
-  const pos = ['Maria Silva', 'supragengiva', 'data-linha="IPV"', 'data-linha="ISG"', 'data-linha="FRP"', 'subgengiva', 'data-linha="PS"', 'data-linha="SS"', 'data-linha="NIC"', 'ICDAS e restaurações', 'Índices'].map(t => h.indexOf(t));
+  const pos = ['Maria Silva', 'supragengiva', 'data-linha="IPV"', 'data-linha="ISG"', 'data-linha="FRP"', 'subgengiva', 'data-linha="PS"', 'data-linha="NIC"', 'data-linha="SS"', 'ICDAS e restaurações', 'Índices'].map(t => h.indexOf(t));
   assert.ok(pos.every(p => p >= 0), JSON.stringify(pos));
   assert.deepEqual(pos, [...pos].sort((a, b) => a - b));
 });
@@ -54,4 +54,11 @@ test('sítio sem dado fica vazio, não zero', () => {
   assert.equal(casa(h, 'IPV', '16_V_D').texto, '');
   assert.equal(casa(h, 'ISG', '16_V_D').texto, '0');
   assert.equal(casa(h, 'SS', '16_V_V').texto, '');
+});
+
+test('decíduo aparece com o número dele nas tabelas e no ICDAS', () => {
+  const h = fichaHtml(exameDeTeste({ dentes: { ...dentesPadrao(), 15: 'd' } }), { nome: '' });
+  assert.equal(h.match(/>55<small>decíduo<\/small>/g).length, 2); // supra e sub
+  assert.ok(h.includes('<span>55</span>'));
+  assert.ok(!/>15</.test(h));
 });

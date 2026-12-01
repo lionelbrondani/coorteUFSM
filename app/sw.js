@@ -1,5 +1,5 @@
 // Service worker: pré-armazena todo o app para abrir sem internet. A lista ARQUIVOS é conferida por testes/sw.test.js.
-const VERSAO = '1.1.0';
+const VERSAO = '1.2.0';
 const CACHE = `coorte-${VERSAO}`;
 const ARQUIVOS = [
   './',
@@ -19,6 +19,7 @@ const ARQUIVOS = [
   'js/backup.js',
   'js/config.js',
   'js/db.js',
+  'js/dentes.js',
   'js/esquema.js',
   'js/exame.js',
   'js/exames-locais.js',

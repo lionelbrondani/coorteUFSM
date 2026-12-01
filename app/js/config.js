@@ -5,7 +5,7 @@ const local = typeof location !== 'undefined' ? ['localhost', '127.0.0.1'].inclu
 
 export const CONFIG = {
   urlApi: local ? '/api' : URL_APPS_SCRIPT,
-  versao: '1.1.0',
+  versao: '1.2.0',
   horasBloqueio: 12,
   intervaloSincMs: 60000,
 };

@@ -1,5 +1,6 @@
 // Aba Supragengival: toque rápido marca/desmarca IPV, ISG ou FRP por sítio (na tela só cores; no banco 0/1).
 import { faceInterna, sitiosDaFace, examinavel } from '../esquema.js';
+import { numeroNaBoca } from '../dentes.js';
 import { calcularResumos } from '../resumos.js';
 import { CORES } from '../config.js';
 import { alternarMarca } from '../supra.js';
@@ -26,10 +27,10 @@ export function render(container, ctxExame) {
     return `<div class="supra-faixa"><div class="supra-faixa-titulo">${titulo}</div><div class="supra-metades">${metades.map(dentes =>
       `<div class="supra-metade">${dentes.map(d => {
         const ok = examinavel(exame.dentes[d]);
-        return `<div class="supra-dente${ok ? '' : ' apagado'}"><span class="supra-num">${d}</span><div class="supra-sitios">${
+        return `<div class="supra-dente${ok ? '' : ' apagado'}"><span class="supra-num">${numeroNaBoca(exame.dentes, d)}</span><div class="supra-sitios">${
           sitiosDaFace(d, face).map(s => {
             const chave = `${d}_${face}_${s}`;
-            return `<button type="button" class="supra-q" data-chave="${chave}" ${ok && !somenteLeitura ? '' : 'disabled'} aria-label="Dente ${d} ${face} ${s}"></button>`;
+            return `<button type="button" class="supra-q" data-chave="${chave}" data-letra="${s}" ${ok && !somenteLeitura ? '' : 'disabled'} aria-label="Dente ${numeroNaBoca(exame.dentes, d)} ${face} ${s}"></button>`;
           }).join('')}</div></div>`;
       }).join('')}</div>`).join('')}</div></div>`;
   }
@@ -57,9 +58,10 @@ export function render(container, ctxExame) {
     const marcado = !!(s[estado.indice] && s[estado.indice][chave]);
     b.style.background = marcado ? cor(estado.indice) : '';
     b.classList.toggle('marcado', marcado);
+    b.classList.toggle('escura', marcado && estado.indice !== 'ipv');
     const pontos = INDICES.filter(i => i.id !== estado.indice && s[i.id] && s[i.id][chave])
       .map(i => `<i class="supra-ponto" style="background:${i.cor}"></i>`).join('');
-    b.innerHTML = pontos;
+    b.innerHTML = `<span class="supra-letra">${b.dataset.letra}</span>${pontos}`;
   }
 
   function rodape() {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sequenciaPeriograma } from '../app/js/esquema.js';
-import { criarEstadoPerio, digitar, alternarSS, voltar, irPara, alternarSSDe } from '../app/js/periograma.js';
+import { criarEstadoPerio, digitar, alternarSS, voltar, irPara, alternarSSDe, sitioDoSS } from '../app/js/periograma.js';
 import { exameDeTeste } from './apoio.js';
 
 function preparar() {
@@ -18,7 +18,7 @@ test('digitar 2, 3, 3, 5 grava PS/NIC dos dois primeiros sítios e deixa o curso
   assert.equal(e.sub.nic['17_V_D'], 3);
   assert.equal(e.sub.ps['17_V_V'], 3);
   assert.equal(e.sub.nic['17_V_V'], 5);
-  assert.deepEqual(st, { indice: 2, campo: 'ps' });
+  assert.deepEqual([st.indice, st.campo], [2, 'ps']);
   assert.equal(typeof e.sub.ps['17_V_D'], 'number');
 });
 
@@ -58,7 +58,7 @@ test('corrigir o sítio 2 não apaga os sítios 3 a 5', () => {
   digitar(st, seq, e.sub, 4);
   assert.equal(e.sub.ps[seq[2].chave], 4);
   assert.equal(e.sub.nic[seq[2].chave], 4);
-  assert.deepEqual(st, { indice: 3, campo: 'ps' });
+  assert.deepEqual([st.indice, st.campo], [3, 'ps']);
   for (let i = 3; i < 6; i++) {
     assert.equal(e.sub.ps[seq[i].chave], JSON.parse(antes).ps[seq[i].chave]);
     assert.equal(e.sub.nic[seq[i].chave], JSON.parse(antes).nic[seq[i].chave]);
@@ -75,15 +75,16 @@ test('dente marcado ausente sai da sequência e o estado novo não aponta para e
   assert.equal(nova[st2.indice].dente, 15);
 });
 
-test('tudo preenchido leva o cursor ao fim; digitar e SS no fim não fazem nada', () => {
+test('tudo preenchido leva o cursor ao fim; digitar no fim não faz nada; SS no fim é do último sítio', () => {
   const { e, seq, st } = preparar();
   seq.forEach(() => { digitar(st, seq, e.sub, 3); digitar(st, seq, e.sub, 4); });
   assert.equal(st.indice, seq.length);
   assert.equal(criarEstadoPerio(seq, e.sub).indice, seq.length);
   const antes = JSON.stringify(e.sub);
   digitar(st, seq, e.sub, 5);
-  alternarSS(st, seq, e.sub);
   assert.equal(JSON.stringify(e.sub), antes);
+  alternarSS(st, seq, e.sub);
+  assert.deepEqual(e.sub.ss, { [seq[seq.length - 1].chave]: 1 });
   voltar(st);
   assert.deepEqual(st, { indice: seq.length - 1, campo: 'nic' });
 });
@@ -111,4 +112,42 @@ test('alternarSSDe marca e desmarca um sítio qualquer, sem cursor', () => {
   assert.deepEqual(sub.ss, { '37_L_D': 1 });
   alternarSSDe(sub, '37_L_D');
   assert.deepEqual(sub.ss, {});
+});
+
+test('SS por último: depois de PS e NIC marca o sítio recém-terminado, não o próximo', () => {
+  const { e, seq, st } = preparar();
+  [2, 3].forEach(v => digitar(st, seq, e.sub, v));
+  assert.equal(sitioDoSS(st, seq), 0);
+  alternarSS(st, seq, e.sub);
+  assert.deepEqual(e.sub.ss, { [seq[0].chave]: 1 });
+  assert.deepEqual([st.indice, st.campo], [1, 'ps']);
+  alternarSS(st, seq, e.sub);
+  assert.deepEqual(e.sub.ss, {}, 'tocar de novo desfaz no mesmo sítio');
+});
+
+test('SS depois de começar o sítio seguinte já é do sítio seguinte', () => {
+  const { e, seq, st } = preparar();
+  [2, 3, 4].forEach(v => digitar(st, seq, e.sub, v));
+  assert.equal(sitioDoSS(st, seq), 1);
+});
+
+test('SS depois de tocar numa casa ou de voltar é do sítio do cursor', () => {
+  const { e, seq, st } = preparar();
+  [2, 3].forEach(v => digitar(st, seq, e.sub, v));
+  irPara(st, 5);
+  assert.equal(sitioDoSS(st, seq), 5);
+  [2, 3].forEach(v => digitar(st, seq, e.sub, v));
+  voltar(st);
+  assert.equal(sitioDoSS(st, seq), 5);
+  voltar(st);
+  voltar(st);
+  assert.equal(sitioDoSS(st, seq), 4);
+});
+
+test('SS sem sítio: no fim, sem ter acabado de digitar, não há o que marcar', () => {
+  const { e, seq } = preparar();
+  const st = { indice: seq.length, campo: 'ps' };
+  assert.equal(sitioDoSS(st, seq), -1);
+  alternarSS(st, seq, e.sub);
+  assert.deepEqual(e.sub.ss, {});
 });

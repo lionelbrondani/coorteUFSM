@@ -3,7 +3,7 @@ import { DENTES, examinavel, ehSuperior } from '../esquema.js';
 import { ICDAS, ATIVIDADE, RESTAURACOES } from '../config.js';
 import { valorIcdas, svgDente, gravarFace, nomeFace } from '../odontograma.js';
 import { calcularResumos } from '../resumos.js';
-import { numeroDeciduo } from './exame-dentes.js';
+import { numeroNaBoca } from '../dentes.js';
 import { esc } from '../util.js';
 
 const SUPERIORES = [[17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27]];
@@ -14,7 +14,7 @@ export function render(container, ctxExame) {
   let aberto = null; // { d, f } do editor
   const lista = () => DENTES.filter(d => examinavel(exame.dentes[d]));
   // Número do dente em boca: o decíduo equivalente quando o estado é 'd'.
-  const numero = d => (exame.dentes[d] === 'd' && numeroDeciduo(d)) || String(d);
+  const numero = d => numeroNaBoca(exame.dentes, d);
 
   function celula(d) {
     const ok = examinavel(exame.dentes[d]);

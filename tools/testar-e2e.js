@@ -159,15 +159,29 @@ async function principal() {
     await aba('dentes');
     await pagina.click('[data-dente="17"]');
     assert.match(await pagina.getAttribute('[data-dente="17"]', 'aria-label'), /ausente/);
+    // 35 trocado pelo decíduo 75; molares não têm a troca
+    assert.equal(await pagina.locator('[data-deciduo="36"]').count(), 0);
+    await pagina.click('[data-deciduo="35"]');
+    assert.equal(await pagina.textContent('[data-dente="35"] .dente-num'), '75');
     // Supragengival: 2 sítios de IPV
     await aba('supra');
+    const letra = chave => pagina.textContent(`.supra-q[data-chave="${chave}"]`);
+    for (const chave of ['16_V_D', '16_V_V', '16_V_M', '16_P_P', '21_V_M', '46_L_L']) assert.equal(await letra(chave), chave.slice(-1), 'letra ' + chave);
     await pagina.click('.supra-q[data-chave="16_V_D"]');
+    assert.equal(await letra('16_V_D'), 'D', 'a letra continua na casa marcada');
     await pagina.click('.supra-q[data-chave="16_V_M"]');
     // Subgengival: 6 sítios (16 e 15, vestibular; 17 ausente é pulado), com SS no primeiro
     await aba('sub');
-    await pagina.click('.sub-tecla[data-acao=ss]');
     const valores = [3, 2, 1, 1, 2, 0, 4, 3, 1, 2, 0, 1];
-    for (const v of valores) await pagina.click(`.sub-tecla.principal[data-v="${v}"]`);
+    for (const [i, v] of valores.entries()) {
+      await pagina.click(`.sub-tecla.principal[data-v="${v}"]`);
+      if (i === 1) { // PS e NIC do 1º sítio digitados: o SS vem por último e é dele
+        assert.match(await pagina.textContent('.sub-tecla[data-acao=ss]'), /16 V D/);
+        await pagina.click('.sub-tecla[data-acao=ss]');
+      }
+    }
+    assert.equal(await pagina.locator('.sub-metade').first().locator('.sub-rotulo').allTextContents().then(t => t.filter(Boolean).join(' ')), 'PS NIC SS');
+    assert.ok((await pagina.locator('.sub-num').allTextContents()).includes('75'));
     // ICDAS: 1 face (oclusal do 16, escore 2)
     await aba('icdas');
     await pagina.locator('.icdas-dente[data-dente="16"] polygon[data-face="O"]').click({ force: true });
@@ -235,6 +249,8 @@ async function principal() {
     assert.equal(Number(linha.IPV_16_V_D), 1, 'IPV_16_V_D');
     assert.equal(Number(linha.IPV_16_V_M), 1, 'IPV_16_V_M');
     assert.equal(Number(linha.DENTE_17), 0, 'DENTE_17');
+    assert.equal(Number(linha.DENTE_35), 2, 'DENTE_35 (decíduo)');
+    assert.equal(Number(linha.SS_16_V_D), 1, 'SS_16_V_D');
     assert.equal(Number(linha.pacienteProvisorio), 1, 'pacienteProvisorio');
     assert.equal(String(linha.idExame), envio.idExame);
     const sitios = Object.keys(envio.sub.ps);

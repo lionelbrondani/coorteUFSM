@@ -9,7 +9,6 @@ export const DENTES = [
 ];
 
 export const CODIGO_ESTADO = { p: 1, a: 0, d: 2, x: 9 };
-export const CICLO_ESTADO = ['p', 'a', 'd', 'x'];
 export const FACES_ICDAS = ['V', 'M', 'O', 'D', 'L'];
 export const VALORES_PERIO = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 

@@ -109,6 +109,8 @@ input[type=search], input[type=tel] {
 @media (min-width: 700px) { .quadrantes { grid-template-columns: 1fr 1fr; } }
 .dentes-linha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .dente { min-height: 64px; padding: 4px 2px; border-radius: 10px; border: 2px solid var(--borda); background: #fff; display: grid; align-content: center; gap: 2px; cursor: pointer; }
+.dente-caixa { min-width: 0; display: grid; align-content: start; gap: 4px; }
+.dente-troca { min-height: 40px; padding: 2px 0; border-radius: 8px; border: 1px solid var(--borda); background: #fff; color: var(--azul); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .dente-num { font-weight: 800; font-size: 16px; }
 .dente-rotulo { font-size: 10.5px; line-height: 1.1; }
 .dente-p { background: var(--nao-fundo); border-color: var(--nao); }
@@ -140,6 +142,9 @@ input[type=search], input[type=tel] {
 .supra-q { position: relative; min-width: 0; height: 48px; padding: 0; border: 1px solid #8b95a3; border-radius: 4px; background: #fff; cursor: pointer; touch-action: manipulation; }
 .supra-q:disabled { cursor: default; }
 .supra-q.marcado { border-color: #1b1b1b; }
+.supra-letra { font-size: 13px; font-weight: 800; color: #6b7482; }
+.supra-q.marcado .supra-letra { color: #1b1b1b; }
+.supra-q.escura .supra-letra { color: #fff; }
 .supra-ponto { position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #1b1b1b; }
 .supra-ponto + .supra-ponto { right: 12px; }
 .supra-rodape { position: sticky; bottom: 0; margin-top: 12px; padding: 12px; text-align: center; font-weight: 800; font-size: 17px; background: var(--azul-claro); color: var(--azul-escuro); border-radius: 10px; }
@@ -183,6 +188,7 @@ input[type=search], input[type=tel] {
 .sub-faixa-mais { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .sub-tecla { min-height: 60px; color: var(--texto); border-radius: 12px; border: 2px solid var(--azul); background: #fff; font-size: 22px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
 .sub-tecla.principal { background: var(--azul-claro); font-size: 28px; }
+.sub-tecla.ss small { display: block; font-size: 13px; font-weight: 700; line-height: 1.1; }
 .sub-tecla.ss { border-color: var(--ss); background: var(--ss); color: #fff; }
 .sub-tecla:active { filter: brightness(.9); }
 

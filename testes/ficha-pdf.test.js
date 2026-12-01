@@ -55,12 +55,12 @@ test('supragengival: 1 no marcado e 0 no examinável não marcado', async () => 
   assert.equal(valores.filter(i => i.y < 381).length, 28 * 6 * 3);
 });
 
-test('ausente e não examinável não têm valores; decíduo leva d junto ao número', async () => {
-  const t = await textos(await gerar({ dentes: { ...dentesPadrao(), 17: 'a', 16: 'd', 15: 'x' } }), 1);
+test('ausente e não examinável não têm valores; decíduo leva o número dele junto ao impresso', async () => {
+  const t = await textos(await gerar({ dentes: { ...dentesPadrao(), 17: 'a', 14: 'd', 15: 'x' } }), 1);
   for (const s of ['17_V_D', '17_P_M', '15_V_V', '15_P_D']) for (const l of ['IPV', 'ISG', 'FRP']) assert.equal(naCelula(t, celula(1, s, l)), '', s + l);
-  const d = t.filter(i => i.str === 'd');
+  const d = t.filter(i => i.str === '54');
   assert.equal(d.length, 1);
-  assert.ok(d[0].x > 129 && d[0].x < 177.5 && d[0].y > 380 && d[0].y < 398);
+  assert.ok(d[0].x > 226 && d[0].x + d[0].larg < 274.8 && d[0].y > 380 && d[0].y < 398);
 });
 
 // Traços desenhados na página: [todos, tracejados] a mais que na ficha com todos os dentes presentes.
@@ -160,4 +160,16 @@ test('motivo longo de não realizado aparece inteiro, sem cortar', async () => {
 
 test('sem data válida, o nome do arquivo continua legível', () => {
   assert.equal(nomeArquivoFicha(exameDeTeste({ dataExame: '' })), 'sem-data_ABCD-2345_EXAME2345ABC.pdf');
+});
+
+test('decíduo: o número dele também vai nas páginas 2 e 3, junto à coluna e à caixa do dente', async () => {
+  const bytes = await gerar({ dentes: { ...dentesPadrao(), 14: 'd', 35: 'd' } });
+  assert.deepEqual((await textos(bytes, 2)).filter(i => /^(54|75)$/.test(i.str)).map(i => i.str).sort(), ['54', '75']);
+  const p3 = (await textos(bytes, 3)).filter(i => /^(54|75)$/.test(i.str));
+  const sup = p3.find(i => i.str === '54');
+  const inf = p3.find(i => i.str === '75');
+  const c14 = caixaDente(14);
+  const c35 = caixaDente(35);
+  assert.ok(sup.x > c14.x1 && sup.x < c14.x2 && sup.y > c14.y2, 'superior: acima da caixa');
+  assert.ok(inf.x > c35.x1 && inf.x < c35.x2 && inf.y < c35.y1, 'inferior: abaixo da caixa');
 });

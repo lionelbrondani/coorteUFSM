@@ -2,6 +2,7 @@
 // Portado da Ficha PED. Sem DOM: devolve strings, para poder ser testado no Node.
 import { CORES } from './config.js';
 import { FACES_ICDAS, ehSuperior } from './esquema.js';
+import { numeroNaBoca } from './dentes.js';
 import { esc } from './util.js';
 
 const quadrante = d => Math.floor(Number(d) / 10);
@@ -103,5 +104,5 @@ export function svgDente(exame, d, faceSelecionada) {
     // redesenhada por cima para a borda aparecer inteira
     faces += `<polygon points="${pontosSvg(g[faceSelecionada].pts)}" class="face selecionada" data-face="${faceSelecionada}" style="fill:none;pointer-events:none"/>`;
   }
-  return `<svg class="dente-svg" viewBox="-3 -3 106 106" role="img" aria-label="Dente ${d}">${faces}${textos}</svg>`;
+  return `<svg class="dente-svg" viewBox="-3 -3 106 106" role="img" aria-label="Dente ${numeroNaBoca(exame.dentes, d)}">${faces}${textos}</svg>`;
 }

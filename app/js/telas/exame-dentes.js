@@ -1,5 +1,5 @@
-// Aba Dentes: grade dos 28 dentes; o toque cicla presente → ausente → decíduo → não examinável.
-import { CICLO_ESTADO } from '../esquema.js';
+// Aba Dentes: grade dos 28 dentes; o toque cicla presente → ausente → não examinável; o botão embaixo troca pelo decíduo.
+import { numeroDeciduo, numeroNaBoca, proximoEstado, alternarDeciduo } from '../dentes.js';
 
 const QUADRANTES = [
   { nome: 'Superior direito', dentes: [17, 16, 15, 14, 13, 12, 11] },
@@ -9,34 +9,37 @@ const QUADRANTES = [
 ];
 const ROTULOS = { p: 'presente', a: 'ausente', d: 'decíduo', x: 'não examin.' };
 
-// Decíduo equivalente (51–55 etc.); molares permanentes (6 e 7) não têm decíduo correspondente.
-export function numeroDeciduo(d) {
-  const q = Math.floor(d / 10);
-  const pos = d % 10;
-  return pos <= 5 ? String((q + 4) * 10 + pos) : '';
-}
-
 export function render(container, ctxExame) {
   const { exame, alterar, somenteLeitura } = ctxExame;
 
   function pintar(b, d) {
     const estado = exame.dentes[d];
     b.className = `dente dente-${estado}`;
-    b.querySelector('.dente-rotulo').textContent = estado === 'd' && numeroDeciduo(d) ? numeroDeciduo(d) : ROTULOS[estado];
-    b.setAttribute('aria-label', `Dente ${d}: ${ROTULOS[estado]}`);
+    b.querySelector('.dente-rotulo').textContent = ROTULOS[estado];
+    b.querySelector('.dente-num').textContent = numeroNaBoca(exame.dentes, d);
+    b.setAttribute('aria-label', `Dente ${numeroNaBoca(exame.dentes, d)}: ${ROTULOS[estado]}`);
+    const troca = container.querySelector(`[data-deciduo="${d}"]`);
+    if (!troca) return;
+    const outro = estado === 'd' ? d : numeroDeciduo(d);
+    troca.textContent = `⇄ ${outro}`;
+    troca.setAttribute('aria-label', `Trocar o ${numeroNaBoca(exame.dentes, d)} pelo ${outro}`);
   }
 
   container.innerHTML = `<h2>Dentes</h2>
-    <p class="sub">Toque no dente para mudar: presente, ausente, decíduo, não examinável. Ausente e não examinável são pulados nas etapas seguintes.</p>
+    <p class="sub">Toque no dente para mudar: presente, ausente, não examinável. Para usar o número do decíduo, toque no botão ⇄ embaixo do dente. Ausente e não examinável são pulados nas etapas seguintes.</p>
     <div class="quadrantes">${QUADRANTES.map(q => `<div class="quadrante"><div class="ajuda">${q.nome}</div>
-      <div class="dentes-linha">${q.dentes.map(d => `<button type="button" class="dente" data-dente="${d}" ${somenteLeitura ? 'disabled' : ''}>
-        <span class="dente-num">${d}</span><span class="dente-rotulo"></span></button>`).join('')}</div></div>`).join('')}</div>`;
+      <div class="dentes-linha">${q.dentes.map(d => `<div class="dente-caixa"><button type="button" class="dente" data-dente="${d}" ${somenteLeitura ? 'disabled' : ''}>
+        <span class="dente-num">${d}</span><span class="dente-rotulo"></span></button>${numeroDeciduo(d) && !somenteLeitura ? `<button type="button" class="dente-troca" data-deciduo="${d}"></button>` : ''}</div>`).join('')}</div></div>`).join('')}</div>`;
   container.querySelectorAll('[data-dente]').forEach(b => {
     const d = b.dataset.dente;
     pintar(b, d);
     b.addEventListener('click', () => {
-      const prox = CICLO_ESTADO[(CICLO_ESTADO.indexOf(exame.dentes[d]) + 1) % CICLO_ESTADO.length];
-      alterar(x => { x.dentes[d] = prox; });
+      alterar(x => { x.dentes[d] = proximoEstado(x.dentes[d]); });
+      pintar(b, d);
+    });
+    const troca = container.querySelector(`[data-deciduo="${d}"]`);
+    if (troca) troca.addEventListener('click', () => {
+      alterar(x => alternarDeciduo(x.dentes, d));
       pintar(b, d);
     });
   });
