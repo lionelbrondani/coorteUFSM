@@ -43,3 +43,16 @@ test('I4: texto de confirmação ao sair com exames na fila', async () => {
   assert.equal(textoConfirmarSaida(2), 'Há 2 exames aguardando envio neste aparelho. Eles continuam guardados e serão enviados quando você (ou esta conta) entrar de novo com internet. Sair mesmo assim?');
   assert.match(textoConfirmarSaida(1), /^Há 1 exame aguardando envio/);
 });
+
+test('logo do topo: sem conta não navega; com conta vai ao início, inclusive de dentro do exame', async () => {
+  const { destinoDaLogo } = await import('../app/js/roteamento.js');
+  assert.equal(destinoDaLogo({ temConta: false, tela: 'login', enviando: false }), null);
+  assert.equal(destinoDaLogo({ temConta: true, tela: 'exame', enviando: false }), 'inicio');
+  assert.equal(destinoDaLogo({ temConta: true, tela: 'inicio', enviando: false }), 'inicio');
+  assert.equal(destinoDaLogo({ temConta: true, tela: 'professor-usuarios', enviando: false }), 'inicio');
+});
+
+test('logo do topo: durante o envio do exame não navega', async () => {
+  const { destinoDaLogo } = await import('../app/js/roteamento.js');
+  assert.equal(destinoDaLogo({ temConta: true, tela: 'exame', enviando: true }), null);
+});

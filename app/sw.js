@@ -1,5 +1,5 @@
 // Service worker: pré-armazena todo o app para abrir sem internet. A lista ARQUIVOS é conferida por testes/sw.test.js.
-const VERSAO = '1.2.0';
+const VERSAO = '1.3.0';
 const CACHE = `coorte-${VERSAO}`;
 const ARQUIVOS = [
   './',
@@ -12,6 +12,12 @@ const ARQUIVOS = [
   'icones/sorriso.svg',
   'icones/logo-ufsm.png',
   'ficha/ficha-2026.pdf',
+  'fontes/OFL.txt',
+  'fontes/bebas-neue-400.woff2',
+  'fontes/poppins-400.woff2',
+  'fontes/poppins-500.woff2',
+  'fontes/poppins-600.woff2',
+  'fontes/poppins-700.woff2',
   'lib/pdf-lib.LICENSE.md',
   'lib/pdf-lib.esm.min.js',
   'js/api.js',
@@ -30,6 +36,7 @@ const ARQUIVOS = [
   'js/fichas.js',
   'js/fila.js',
   'js/gps.js',
+  'js/icones.js',
   'js/meus-exames.js',
   'js/offline.js',
   'js/periograma.js',

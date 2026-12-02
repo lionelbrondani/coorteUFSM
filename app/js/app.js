@@ -3,7 +3,7 @@ import { contaAtual, exigeSenha, registrarUso } from './auth.js';
 import { itensDaFila, iniciarCicloSincronizacao } from './fila.js';
 import { enviarFichasPendentes } from './fichas.js';
 import { pedirPersistencia } from './db.js';
-import { decidirAposSincronizar, textoBannerSessao, precisaAvisoIos, TEXTO_AVISO_IOS } from './roteamento.js';
+import { decidirAposSincronizar, textoBannerSessao, precisaAvisoIos, TEXTO_AVISO_IOS, destinoDaLogo } from './roteamento.js';
 
 // Cada tela exporta render(container, ctx). Telas de outras tarefas entram aqui.
 const TELAS = {
@@ -18,7 +18,8 @@ const TELAS = {
 };
 
 const $ = id => document.getElementById(id);
-const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0, tela: null, cobrandoLogin: false };
+// antesDeSair: a tela atual pode registrar uma gravação a fazer antes da troca de tela (o exame grava o rascunho pendente).
+const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0, tela: null, cobrandoLogin: false, antesDeSair: null };
 
 export function avisar(texto, tipo = 'info') {
   const no = document.createElement('div');
@@ -59,11 +60,17 @@ function atualizarRede() {
 }
 
 function montarContexto(parametros) {
-  return { conta: estado.conta, navegar, sinc: estado.sinc, avisar, parametros: parametros || {}, entrou, saiu, atualizarBarra };
+  return {
+    conta: estado.conta, navegar, sinc: estado.sinc, avisar, parametros: parametros || {}, entrou, saiu, atualizarBarra,
+    antesDeSair: fn => { estado.antesDeSair = fn; },
+  };
 }
 
 export async function navegar(nome, parametros) {
   const minha = ++estado.ordem;
+  const pendente = estado.antesDeSair;
+  estado.antesDeSair = null;
+  if (pendente) { try { await pendente(); } catch (e) { console.error('Gravação antes de sair', e); } }
   const container = $('tela');
   // Sessão sem uso por mais de 12 h: pede a senha de novo (a fila e os rascunhos ficam).
   if (estado.conta && nome !== 'login') {
@@ -96,6 +103,8 @@ export async function navegar(nome, parametros) {
     container.innerHTML = '<section class="cartao"><h1>Algo deu errado</h1><p class="sub">Não foi possível abrir esta tela.</p></section>';
   }
 }
+
+const CHAVE_AVISO_PERSISTENCIA = 'coorte-aviso-persistencia';
 
 const MOTIVO_SESSAO = 'Sua sessão venceu. Entre de novo para enviar os exames guardados.';
 
@@ -132,7 +141,7 @@ async function entrou(conta, primeiroAcesso) {
   // Entrada offline com a sessão vencida: o app abre normalmente (banner) e não volta a pedir o login sozinho.
   if (!conta.precisaLogin) estado.cobrandoLogin = false;
   if (primeiroAcesso || !(await navigator.storage?.persisted?.())) {
-    if (!(await pedirPersistencia())) $('aviso-persistencia').hidden = false;
+    if (!(await pedirPersistencia()) && sessionStorage.getItem(CHAVE_AVISO_PERSISTENCIA) !== 'fechado') $('aviso-persistencia').hidden = false;
   }
   iniciarSincronizacao();
   await atualizarBarra();
@@ -186,6 +195,15 @@ async function iniciar() {
     if (!estado.conta) return;
     estado.cobrandoLogin = true; // já foi pedido; se a entrada cair para offline, não repetir sozinho
     irParaLogin(estado.conta.email, MOTIVO_SESSAO);
+  });
+  $('topo-marca').addEventListener('click', e => {
+    e.preventDefault();
+    const destino = destinoDaLogo({ temConta: !!estado.conta, enviando: document.body.dataset.enviando === '1' });
+    if (destino) navegar(destino);
+  });
+  $('fechar-persistencia').addEventListener('click', () => {
+    $('aviso-persistencia').hidden = true;
+    try { sessionStorage.setItem(CHAVE_AVISO_PERSISTENCIA, 'fechado'); } catch { /* modo privado: só esconde */ }
   });
   atualizarRede();
   window.addEventListener('online', atualizarRede);

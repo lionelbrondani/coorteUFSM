@@ -25,3 +25,9 @@ export function precisaAvisoIos({ userAgent = '', maxTouchPoints = 0, plataforma
 }
 
 export const TEXTO_AVISO_IOS = 'No iPhone/iPad, instale o app (Compartilhar → Adicionar à Tela de Início) e use sempre pelo ícone; dados guardados no Safari podem ser apagados.';
+
+// Toque nas logos do topo: com conta, volta ao início (o rascunho do exame é gravado antes); sem conta ou durante o envio, nada.
+export function destinoDaLogo({ temConta, enviando }) {
+  if (!temConta || enviando) return null;
+  return 'inicio';
+}
