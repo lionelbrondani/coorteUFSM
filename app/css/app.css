@@ -325,6 +325,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 .dialogo-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dialogo-botoes button { min-height: 48px; }
 
+/* Exames em andamento: Excluir ao lado de Continuar */
+.acoes-rascunho { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
 /* Meus exames */
 .lista-exames .item-exame { flex-wrap: wrap; }
 .item-exame-corpo { flex: 1; min-width: 0; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: 6px 0; min-height: 44px; display: grid; gap: 4px; }

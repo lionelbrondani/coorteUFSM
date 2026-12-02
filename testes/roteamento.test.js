@@ -56,3 +56,9 @@ test('logo do topo: durante o envio do exame não navega', async () => {
   const { destinoDaLogo } = await import('../app/js/roteamento.js');
   assert.equal(destinoDaLogo({ temConta: true, tela: 'exame', enviando: true }), null);
 });
+
+test('textoConfirmarExclusao: diz de quem é o exame e que não tem volta', async () => {
+  const { textoConfirmarExclusao } = await import('../app/js/telas/inicio.js');
+  assert.equal(textoConfirmarExclusao('ABCD-2345'), 'Excluir o exame em andamento de ABCD-2345? Tudo o que foi lançado nele será apagado deste aparelho e não poderá ser recuperado.');
+  assert.match(textoConfirmarExclusao(''), /^Excluir o exame em andamento de paciente não escolhido\?/);
+});

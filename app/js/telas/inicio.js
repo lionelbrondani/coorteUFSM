@@ -2,6 +2,7 @@
 import { gerarBackup, itensDaFila } from '../fila.js';
 import { contarMeusExames } from '../meus-exames.js';
 import { listarPorEmail } from '../db.js';
+import { descartarRascunho } from '../exame.js';
 import { sair } from '../auth.js';
 import { prontoOffline } from '../offline.js';
 import { CONFIG } from '../config.js';
@@ -14,6 +15,10 @@ export function textoConfirmarSaida(n) {
   return n === 1
     ? 'Há 1 exame aguardando envio neste aparelho. Ele continua guardado e será enviado quando você (ou esta conta) entrar de novo com internet. Sair mesmo assim?'
     : `Há ${n} exames aguardando envio neste aparelho. Eles ${resto}`;
+}
+
+export function textoConfirmarExclusao(codigo) {
+  return `Excluir o exame em andamento de ${codigo || 'paciente não escolhido'}? Tudo o que foi lançado nele será apagado deste aparelho e não poderá ser recuperado.`;
 }
 
 export function baixarArquivo(nome, conteudo) {
@@ -61,7 +66,8 @@ export async function render(container, ctx) {
     </nav>
     ${rascunhos.length ? `<section class="cartao"><h2>Exames em andamento</h2>
       <ul class="lista">${rascunhos.map(r => `<li><span>${esc(r.codigoPaciente || 'Paciente não escolhido')} · ${esc(r.dataExame || '')}</span>
-        <button type="button" class="btn-sec btn-pequeno" data-continuar="${esc(r.idExame)}">Continuar</button></li>`).join('')}</ul></section>` : ''}
+        <span class="acoes-rascunho"><button type="button" class="btn-sec btn-pequeno btn-perigo" data-excluir="${esc(r.idExame)}">Excluir</button>
+        <button type="button" class="btn-sec btn-pequeno" data-continuar="${esc(r.idExame)}">Continuar</button></span></li>`).join('')}</ul></section>` : ''}
     <p class="estado-offline" id="estado-offline" role="status" hidden></p>
     <div class="rodape-inicio">
       <button type="button" class="btn-texto" id="btn-backup">${icone('baixar', 'p')}Cópia de segurança</button>
@@ -72,6 +78,19 @@ export async function render(container, ctx) {
   container.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ctx.navegar(b.dataset.ir)));
   container.querySelectorAll('[data-continuar]').forEach(b =>
     b.addEventListener('click', () => ctx.navegar('exame', { idExame: b.dataset.continuar })));
+  // Só rascunhos (exames em andamento): o que está na fila ou já foi enviado não aparece aqui.
+  container.querySelectorAll('[data-excluir]').forEach(b => b.addEventListener('click', async () => {
+    const rascunho = rascunhos.find(r => r.idExame === b.dataset.excluir);
+    if (!rascunho || !window.confirm(textoConfirmarExclusao(rascunho.codigoPaciente))) return;
+    try {
+      await descartarRascunho(rascunho.idExame);
+    } catch {
+      ctx.avisar('Não foi possível excluir. Tente de novo.', 'erro');
+      return;
+    }
+    ctx.avisar('Exame excluído.', 'ok');
+    await render(container, ctx);
+  }));
   container.querySelector('#btn-backup').addEventListener('click', async () => {
     try {
       const { nomeArquivo, conteudo } = await gerarBackup(conta.email);

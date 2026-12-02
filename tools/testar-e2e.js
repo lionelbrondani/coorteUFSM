@@ -276,6 +276,25 @@ async function principal() {
     const envio = item[0].envio;
     passo(7, '"1 exame aguardando envio" na barra da fila');
 
+    // 7b. Exame começado por engano: excluído na tela inicial, com confirmação.
+    await pagina.waitForSelector('#contador');
+    await pagina.click('[data-ir=novo-exame]');
+    await pagina.waitForSelector('#btn-novo, #form-novo');
+    if (await pagina.locator('#btn-novo').count()) await pagina.click('#btn-novo');
+    await pagina.fill('#form-novo [name=nome]', 'Excluir E2E');
+    await pagina.fill('#form-novo [name=nascimento]', '2012-05-20');
+    await pagina.click('#form-novo [type=submit]');
+    await pagina.waitForSelector('#abas');
+    await pagina.click('#topo-marca');
+    await pagina.waitForSelector('[data-excluir]', { timeout: 5000 }).catch(() => assert.fail('sem o botão Excluir no exame em andamento'));
+    let pergunta = '';
+    pagina.once('dialog', d => { pergunta = d.message(); d.accept(); });
+    await pagina.click('[data-excluir]');
+    await pagina.waitForSelector('.aviso:has-text("Exame excluído.")');
+    assert.match(pergunta, /^Excluir o exame em andamento de P-/);
+    assert.equal(await pagina.locator('[data-continuar]').count(), 0, 'o exame em andamento sumiu');
+    passo('7b', 'exame começado por engano excluído na tela inicial');
+
     // 8. Volta a rede e espera a fila zerar.
     await contexto.setOffline(false);
     const botaoAgora = pagina.locator('#btn-enviar-agora');
