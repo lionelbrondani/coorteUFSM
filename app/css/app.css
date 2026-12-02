@@ -344,3 +344,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 }
 .dente { min-width: 0; overflow: hidden; }
 .dente-rotulo { font-size: clamp(9px, 2.5vw, 11px); white-space: nowrap; overflow: hidden; }
+
+.lista-usuarios li { flex-wrap: wrap; }
+.usuario { display: grid; min-width: 0; }
+.usuario b { font-weight: 600; color: var(--marinho-escuro); }
+.usuario span { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+.usuario-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.cartao h2:not(:first-child) { margin-top: 20px; }

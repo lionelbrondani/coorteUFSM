@@ -15,6 +15,9 @@ const TELAS = {
   'professor-exames': () => import('./telas/professor-exames.js'),
   ficha: () => import('./telas/ficha.js'),
   professor: () => import('./telas/professor.js'),
+  'professor-usuarios': () => import('./telas/professor-usuarios.js'),
+  'professor-pacientes': () => import('./telas/professor-pacientes.js'),
+  'professor-backup': () => import('./telas/professor-backup.js'),
 };
 
 const $ = id => document.getElementById(id);

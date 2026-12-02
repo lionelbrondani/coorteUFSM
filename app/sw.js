@@ -59,6 +59,10 @@ const ARQUIVOS = [
   'js/telas/meus-exames.js',
   'js/telas/professor-exames.js',
   'js/telas/professor.js',
+  'js/telas/professor-backup.js',
+  'js/telas/professor-comum.js',
+  'js/telas/professor-pacientes.js',
+  'js/telas/professor-usuarios.js',
   'js/util.js',
 ];
 

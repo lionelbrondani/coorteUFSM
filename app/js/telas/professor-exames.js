@@ -2,6 +2,7 @@
 import { chamar, ErroApi } from '../api.js';
 import { contaAtual } from '../auth.js';
 import { esc, dataBr } from '../util.js';
+import { cabecalhoInterno, ligarNavegacao } from './professor-comum.js';
 
 const semAcento = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
@@ -20,17 +21,16 @@ export function opcoesDe(lista, campo) {
 const vazio = v => (v === '' || v === null || v === undefined ? '—' : esc(String(v).replace('.', ',')));
 
 export async function render(container, ctx) {
-  const rodape = '<button type="button" class="btn-sec" id="btn-voltar">Voltar</button>';
   const telaSimples = texto => {
-    container.innerHTML = `<section class="cartao"><h1>Exames</h1><p class="sub">${esc(texto)}</p>${rodape}</section>`;
-    container.querySelector('#btn-voltar').addEventListener('click', () => ctx.navegar('professor'));
+    container.innerHTML = `<section class="cartao">${cabecalhoInterno('Exames')}<p class="sub">${esc(texto)}</p></section>`;
+    ligarNavegacao(container, ctx);
   };
   if (!ctx.conta || ctx.conta.perfil !== 'professor') return telaSimples('Acesso restrito aos professores.');
   if (!navigator.onLine) return telaSimples('É preciso internet para esta área.');
 
-  container.innerHTML = `<section class="cartao"><h1>Exames</h1><p class="sub" id="estado" role="status">Carregando…</p><div id="corpo"></div>${rodape}</section>`;
+  container.innerHTML = `<section class="cartao">${cabecalhoInterno('Exames')}<p class="sub" id="estado" role="status">Carregando…</p><div id="corpo"></div></section>`;
   const estado = container.querySelector('#estado');
-  container.querySelector('#btn-voltar').addEventListener('click', () => ctx.navegar('professor'));
+  ligarNavegacao(container, ctx);
 
   const conta = (await contaAtual()) || ctx.conta;
   let exames;

@@ -12,3 +12,9 @@ export function sorriso() {
     + '<path d="M5 19.4a45 45 0 0 0 90 0" stroke="currentColor" stroke-width="10"/>'
     + '<circle cx="95" cy="5.8" r="5.8" fill="currentColor"/></svg>';
 }
+
+// Cartão-linha de navegação: ícone, título, uma linha de explicação e a seta (tela inicial e painel do professor).
+export function linhaNav(ir, nome, titulo, texto) {
+  return `<button type="button" class="linha-nav" data-ir="${ir}"><span class="linha-nav-ic">${icone(nome)}</span>`
+    + `<span class="linha-nav-texto"><b>${titulo}</b><span>${texto}</span></span>${icone('seta')}</button>`;
+}

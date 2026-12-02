@@ -6,7 +6,7 @@ import { sair } from '../auth.js';
 import { prontoOffline } from '../offline.js';
 import { CONFIG } from '../config.js';
 import { esc, primeiroNome, linhaDaFaixa, textoContador } from '../util.js';
-import { icone, sorriso } from '../icones.js';
+import { icone, sorriso, linhaNav } from '../icones.js';
 
 
 export function textoConfirmarSaida(n) {
@@ -45,9 +45,6 @@ export async function render(container, ctx) {
   ]);
   const professor = conta.perfil === 'professor';
   const nome = primeiroNome(conta.nome);
-  const linhaNav = (ir, ic, titulo, texto) => `<button type="button" class="linha-nav" data-ir="${ir}">
-      <span class="linha-nav-ic">${icone(ic)}</span><span class="linha-nav-texto"><b>${titulo}</b><span>${texto}</span></span>${icone('seta')}</button>`;
-
   container.innerHTML = `
     <section class="faixa-marinho">
       <div class="faixa-bola" aria-hidden="true"></div>

@@ -322,7 +322,7 @@ async function principal() {
     await pProf.fill('form [name=senha]', SENHA_PROF);
     await pProf.click('form button[type=submit]');
     await pProf.click('[data-ir=professor]');
-    await pProf.click('#btn-exames');
+    await pProf.click('[data-ir=professor-exames]');
     await pProf.waitForSelector(`[data-id="${envio.idExame}"]`);
     assert.match(await pProf.textContent(`[data-id="${envio.idExame}"]`), /Aluno E2E/);
     await pProf.click(`[data-id="${envio.idExame}"]`);
