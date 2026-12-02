@@ -1,18 +1,22 @@
-// Aba ICDAS: odontograma das duas arcadas; tocar numa face abre o editor (folha inferior).
-import { DENTES, examinavel, ehSuperior } from '../esquema.js';
+// Aba ICDAS: odontograma de um quadrante ou da boca toda; tocar numa face abre o editor (folha inferior).
+// A lupa abre a legenda dos escores, da atividade e das restaurações.
+import { examinavel, ehSuperior } from '../esquema.js';
 import { ICDAS, ATIVIDADE, RESTAURACOES } from '../config.js';
-import { valorIcdas, svgDente, gravarFace, nomeFace } from '../odontograma.js';
+import { valorIcdas, svgDente, gravarFace, nomeFace, legendaIcdasHtml } from '../odontograma.js';
 import { calcularResumos } from '../resumos.js';
 import { numeroNaBoca } from '../dentes.js';
 import { esc } from '../util.js';
+import { icone } from '../icones.js';
+import { TODOS, lerVista, arcadasDaVista, dentesDaVista, vistaGuardada, guardarVista, seletorQuadrantesHtml } from '../quadrantes.js';
 
-const SUPERIORES = [[17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27]];
-const INFERIORES = [[47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37]];
+const lupa = `<button type="button" class="btn-lupa" data-legenda aria-label="Legenda dos escores">${icone('buscar', 'p')}</button>`;
 
 export function render(container, ctxExame) {
   const { exame, alterar, somenteLeitura } = ctxExame;
+  const vista = vistaGuardada('icdas', exame.idExame) ?? 1;
   let aberto = null; // { d, f } do editor
-  const lista = () => DENTES.filter(d => examinavel(exame.dentes[d]));
+  // O editor anda só pelos dentes examináveis da vista (o quadrante escolhido ou a boca toda).
+  const lista = () => dentesDaVista(vista).filter(d => examinavel(exame.dentes[d]));
   // Número do dente em boca: o decíduo equivalente quando o estado é 'd'.
   const numero = d => numeroNaBoca(exame.dentes, d);
 
@@ -25,14 +29,25 @@ export function render(container, ctxExame) {
   const arcada = (metades, titulo) => `<div class="icdas-arcada"><div class="icdas-arcada-titulo"><span class="selo-face">${titulo}</span></div>
     <div class="icdas-metades">${metades.map(m => `<div class="icdas-metade">${m.map(celula).join('')}</div>`).join('')}</div></div>`;
 
-  container.innerHTML = `<div class="icdas">
-    <h2>ICDAS e restaurações</h2>
+  container.innerHTML = `<div class="icdas${vista === TODOS ? '' : ' quadrante'}">
+    <h2>ICDAS e restaurações ${lupa}</h2>
     <p class="ajuda">${somenteLeitura ? 'Exame enviado: somente leitura.' : 'Toque numa face para registrar o escore, a atividade e a restauração.'}</p>
-    ${arcada(SUPERIORES, 'Superior')}${arcada(INFERIORES, 'Inferior')}
+    <div class="icdas-fixo">${seletorQuadrantesHtml(vista)}</div>
+    ${arcadasDaVista(vista).map(a => arcada(a.metades, a.titulo)).join('')}
     <div class="icdas-rodape" id="icdas-rodape" role="status"></div>
-    <div class="icdas-folha-lugar"></div></div>`;
+    <div class="icdas-folha-lugar"></div>
+    <div class="icdas-legenda-lugar"></div></div>`;
   const $rodape = container.querySelector('#icdas-rodape');
   const $lugar = container.querySelector('.icdas-folha-lugar');
+  const $legenda = container.querySelector('.icdas-legenda-lugar');
+
+  function abrirLegenda() {
+    $legenda.innerHTML = `<div class="icdas-fundo legenda-fundo" data-fechar-legenda></div>
+      <div class="icdas-legenda" role="dialog" aria-label="Legenda dos escores">
+        <div class="icdas-folha-topo"><div class="icdas-folha-titulo">Legenda</div>
+          <button type="button" class="btn-sec" data-fechar-legenda aria-label="Fechar legenda">✕</button></div>
+        ${legendaIcdasHtml()}</div>`;
+  }
 
   function rodape() {
     const r = calcularResumos(exame);
@@ -59,7 +74,7 @@ export function render(container, ctxExame) {
       <div class="icdas-corpo">
         <div class="icdas-editor-dente" data-dente="${d}">${svgDente(exame, d, f)}</div>
         <div class="icdas-campos">
-          <div class="icdas-rotulo">Escore ICDAS</div>
+          <div class="icdas-rotulo">Escore ICDAS ${lupa}</div>
           <div class="icdas-chips c7">${ICDAS.map(x => `<button type="button" class="chip${v.s === x.s ? ' on' : ''}" data-s="${x.s}">${x.s}</button>`).join('')}</div>
           <div class="icdas-desc">${desc ? `<b>${desc.s}</b> – ${esc(desc.texto)}` : 'Selecione o escore (toque de novo para desmarcar).'}</div>
           <div class="icdas-rotulo">Atividade</div>
@@ -91,6 +106,15 @@ export function render(container, ctxExame) {
 
   container.querySelector('.icdas').addEventListener('click', e => {
     const alvo = e.target;
+    // Legenda primeiro: abrir ou fechar a lupa não mexe no editor aberto.
+    if (alvo.closest('[data-fechar-legenda]')) { $legenda.innerHTML = ''; return; }
+    if (alvo.closest('[data-legenda]')) { abrirLegenda(); return; }
+    const botaoVista = alvo.closest('[data-quadrante]');
+    if (botaoVista) {
+      const nova = lerVista(botaoVista.dataset.quadrante);
+      if (nova !== vista) { guardarVista('icdas', exame.idExame, nova); render(container, ctxExame); }
+      return;
+    }
     if (alvo.closest('[data-fechar]')) { aberto = null; pintarFolha(); return; }
     const chip = alvo.closest('.chip');
     if (chip && aberto) {

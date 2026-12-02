@@ -212,7 +212,18 @@ async function principal() {
     assert.equal(await pagina.locator('.sub-faixa').count(), 4, 'boca toda com as 4 faixas');
     // ICDAS: 1 face (oclusal do 16, escore 2)
     await aba('icdas');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="1"]', { timeout: 5000 }).catch(() => assert.fail('o ICDAS não abriu no Q1'));
+    assert.equal(await pagina.locator('.icdas-dente[data-dente="21"]').count(), 0, 'no Q1 só aparecem os dentes do Q1');
+    await pagina.click('.icdas > h2 [data-legenda]');
+    await pagina.waitForSelector('.icdas-legenda');
+    assert.match(await pagina.textContent('.icdas-legenda'), /sombreamento em dentina/);
+    await pagina.click('.icdas-legenda [data-fechar-legenda]');
+    assert.equal(await pagina.locator('.icdas-legenda').count(), 0, 'legenda fechada');
     await pagina.locator('.icdas-dente[data-dente="16"] polygon[data-face="O"]').click({ force: true });
+    await pagina.click('.icdas-folha [data-legenda]'); // a lupa do editor abre a legenda sem fechar o editor
+    await pagina.waitForSelector('.icdas-legenda');
+    await pagina.click('.icdas-legenda [data-fechar-legenda]');
+    assert.equal(await pagina.locator('.icdas-folha').count(), 1, 'o editor continua aberto');
     await pagina.click('.chip[data-s="2"]');
     await pagina.click('.icdas-folha .btn-pri[data-fechar]');
     // Espera gravar no aparelho

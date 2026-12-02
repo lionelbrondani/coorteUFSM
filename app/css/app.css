@@ -302,6 +302,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 .icdas-folha-rodape { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .icdas-folha-rodape button { min-height: 48px; }
 
+/* ICDAS por quadrante e lupa da legenda */
+.icdas-fixo { position: sticky; top: var(--topo-h); z-index: 10; background: var(--cartao); padding: 6px 0 8px; margin-bottom: 6px; }
+.icdas h2, .icdas-rotulo { display: flex; align-items: center; gap: 8px; }
+.btn-lupa { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--azul-1); background: #fff; color: var(--marinho); cursor: pointer; touch-action: manipulation; }
+.icdas.quadrante .icdas-metades { grid-template-columns: minmax(0, 1fr); }
+.icdas.quadrante .icdas-metade { max-width: 720px; margin: 0 auto; gap: 8px; }
+.icdas.quadrante .icdas-num { font-size: 15px; }
+.legenda-fundo { z-index: 42; }
+.icdas-legenda { position: fixed; left: 0; right: 0; bottom: 0; z-index: 43; max-width: 640px; max-height: 92vh; margin: 0 auto; overflow: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); }
+.icdas-legenda h3 { margin: 10px 0 6px; font-size: 15px; color: var(--marinho-escuro); }
+.legenda-lista { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+.legenda-lista li { display: flex; align-items: baseline; gap: 8px; font-size: 14px; line-height: 1.35; }
+.legenda-lista b { flex: none; min-width: 34px; color: var(--marinho-escuro); }
+.legenda-cor { flex: none; align-self: center; width: 18px; height: 18px; border-radius: 4px; border: 1px solid #2b3440; }
+
 /* Meus exames */
 .lista-exames .item-exame { flex-wrap: wrap; }
 .item-exame-corpo { flex: 1; min-width: 0; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: 6px 0; min-height: 44px; display: grid; gap: 4px; }

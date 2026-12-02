@@ -1,6 +1,6 @@
 // Odontograma ICDAS: geometria das faces, códigos, cores e desenho em SVG (texto).
 // Portado da Ficha PED. Sem DOM: devolve strings, para poder ser testado no Node.
-import { CORES } from './config.js';
+import { CORES, ICDAS, ATIVIDADE, RESTAURACOES } from './config.js';
 import { FACES_ICDAS, ehSuperior } from './esquema.js';
 import { numeroNaBoca } from './dentes.js';
 import { esc } from './util.js';
@@ -105,4 +105,13 @@ export function svgDente(exame, d, faceSelecionada) {
     faces += `<polygon points="${pontosSvg(g[faceSelecionada].pts)}" class="face selecionada" data-face="${faceSelecionada}" style="fill:none;pointer-events:none"/>`;
   }
   return `<svg class="dente-svg" viewBox="-3 -3 106 106" role="img" aria-label="Dente ${numeroNaBoca(exame.dentes, d)}">${faces}${textos}</svg>`;
+}
+
+// Legenda da lupa do ICDAS: escores (com a cor do desenho), atividade e restaurações.
+export function legendaIcdasHtml() {
+  const amostra = cor => `<i class="legenda-cor" style="background:${cor || '#fff'}" aria-hidden="true"></i>`;
+  const linha = (cor, codigo, texto) => `<li>${cor === null ? '' : amostra(cor)}<b>${esc(codigo)}</b><span>${esc(texto)}</span></li>`;
+  return `<h3>Escore ICDAS</h3><ul class="legenda-lista">${ICDAS.map(i => linha(corIcdas({ s: i.s, a: '', r: '' }), i.s, i.texto)).join('')}</ul>
+    <h3>Atividade</h3><ul class="legenda-lista">${ATIVIDADE.map(a => linha(null, a.v, a.texto)).join('')}</ul>
+    <h3>Restauração</h3><ul class="legenda-lista">${RESTAURACOES.map(r => linha(CORES.restauracao, r.c, r.texto)).join('')}</ul>`;
 }

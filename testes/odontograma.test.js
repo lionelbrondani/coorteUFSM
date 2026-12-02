@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CORES } from '../app/js/config.js';
-import { valorIcdas, codigoIcdas, corIcdas, svgDente, gravarFace, nomeFace } from '../app/js/odontograma.js';
+import { CORES, ICDAS } from '../app/js/config.js';
+import { valorIcdas, codigoIcdas, corIcdas, svgDente, gravarFace, nomeFace, legendaIcdasHtml } from '../app/js/odontograma.js';
 
 test('codigoIcdas combina escore, atividade e restauração', () => {
   assert.equal(codigoIcdas({ s: '2', a: 'a', r: '' }), '2a');
@@ -61,4 +61,12 @@ test('svgDente mostra códigos e cores; destaca a face selecionada', () => {
   assert.ok(svg.includes(CORES.restauracao));
   assert.match(svg, /class="face selecionada"/);
   assert.equal((svg.match(/data-face=/g) || []).length, 6);
+});
+
+test('legendaIcdasHtml: escores, atividade e restaurações, com as cores do desenho', () => {
+  const html = legendaIcdasHtml();
+  ICDAS.forEach(i => assert.ok(html.includes(i.texto), 'escore ' + i.s));
+  ['Ativa (a)', 'Inativa (i)', 'CIV', 'Cimento de ionômero de vidro', 'Amálgama de prata'].forEach(x => assert.ok(html.includes(x), x));
+  assert.ok(html.includes(CORES.icdas56), 'cor dos escores 5 e 6');
+  assert.ok(html.includes(CORES.restauracao), 'cor das restaurações');
 });
