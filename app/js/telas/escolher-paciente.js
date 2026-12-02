@@ -6,6 +6,14 @@ import { icone } from '../icones.js';
 
 const norm = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const LIMITE = 50;
+export const IDADE_MAXIMA_LISTA_MS = 120000;
+
+// A lista guardada aparece na hora; com internet e lista de mais de 2 minutos, ela é atualizada em segundo plano.
+export function precisaAtualizarLista({ dados, agora, online }) {
+  if (!online) return false;
+  const em = dados ? Date.parse(dados.servidorEm) : NaN;
+  return !(agora - em <= IDADE_MAXIMA_LISTA_MS);
+}
 
 export function filtrarPacientes(pacientes, termo) {
   const t = norm(termo);
@@ -14,9 +22,11 @@ export function filtrarPacientes(pacientes, termo) {
 }
 
 export async function render(container, ctx) {
-  const dados = await dadosSincronizados(ctx.conta.email);
+  let dados = await dadosSincronizados(ctx.conta.email);
   const onda = dados ? dados.onda : '';
   let modo = dados ? 'lista' : 'novo';
+  let pintar = null; // redesenha a lista da busca (só no modo lista)
+  const atualizar = !!ctx.sinc && precisaAtualizarLista({ dados, agora: Date.now(), online: navigator.onLine });
 
   async function criar(origem) {
     const exame = novoExame({ conta: ctx.conta, onda, ...origem });
@@ -36,6 +46,7 @@ export async function render(container, ctx) {
         <h1>Novo exame</h1>
         <p class="sub">Procure o paciente por nome, código ou escola.</p>
         <label class="campo campo-busca"><span>Buscar</span>${icone('buscar', 'p')}<input type="search" id="busca" autocomplete="off" placeholder="Nome, código ou escola"></label>
+        <p class="ajuda" id="lista-estado" role="status"${atualizando ? '' : ' hidden'}>Atualizando a lista…</p>
         <ul class="lista" id="resultado"></ul>
         <div class="acoes-linha">
           <button type="button" class="btn-sec" id="btn-novo">${icone('paciente', 'p')}Paciente não está na lista</button>
@@ -43,7 +54,7 @@ export async function render(container, ctx) {
         </div>
       </section>`;
     const lista = container.querySelector('#resultado');
-    const pintar = () => {
+    pintar = () => {
       const achados = filtrarPacientes(dados.pacientes, container.querySelector('#busca').value);
       lista.innerHTML = achados.length ? achados.map(p => `<li><span><strong>${esc(p.nome)}</strong><br>
         <span class="ajuda">${esc(p.codigo)}${p.escola ? ' · ' + esc(p.escola) : ''}</span></span>
@@ -58,7 +69,7 @@ export async function render(container, ctx) {
       b.disabled = true;
       criar({ paciente: dados.pacientes.find(p => p.codigo === b.dataset.codigo) }).then(ok => { if (!ok) b.disabled = false; });
     });
-    container.querySelector('#btn-novo').addEventListener('click', () => { modo = 'novo'; desenhar(); });
+    container.querySelector('#btn-novo').addEventListener('click', () => { modo = 'novo'; pintar = null; desenhar(); });
     container.querySelector('#btn-cancelar').addEventListener('click', () => ctx.navegar('inicio'));
   }
 
@@ -99,5 +110,19 @@ export async function render(container, ctx) {
   }
 
   function desenhar() { (modo === 'lista' ? desenharLista : desenharNovo)(); }
+
+  // Atualização em segundo plano: nada espera a rede; ao terminar, a lista é redesenhada com o que foi digitado na busca.
+  let atualizando = atualizar && !!dados;
   desenhar();
+  if (atualizar) {
+    ctx.sinc.sincronizarAgora().catch(() => null).then(async () => {
+      atualizando = false;
+      if (!container.isConnected) return;
+      const novos = await dadosSincronizados(ctx.conta.email).catch(() => null);
+      if (novos) dados = novos;
+      const estado = container.querySelector('#lista-estado');
+      if (estado) estado.hidden = true;
+      if (modo === 'lista' && pintar && container.querySelector('#busca')) pintar();
+    });
+  }
 }
