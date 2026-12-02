@@ -95,6 +95,7 @@ export function render(container, ctxExame) {
     const aqui = !somenteLeitura && i === estado.indice;
     c.PS.classList.toggle('cursor', aqui && estado.campo === 'ps');
     c.NIC.classList.toggle('cursor', aqui && estado.campo === 'nic');
+    c.SS.classList.toggle('cursor', aqui && estado.campo === 'ss');
     LINHAS.forEach(l => c[l].classList.toggle('sitio', aqui));
   }
 
@@ -103,7 +104,7 @@ export function render(container, ctxExame) {
     if (somenteLeitura) $titulo.textContent = 'Subgengival';
     else if (!sequencia.length) $titulo.textContent = 'Nenhum dente examinável';
     else if (!s) $titulo.textContent = 'Subgengival completo ✓';
-    else $titulo.textContent = `Dente ${numeroNaBoca(exame.dentes, s.dente)} · ${NOME_FACE[s.face]} · sítio ${estado.indice + 1} de ${sequencia.length} · ${estado.campo === 'ps' ? 'PS' : 'NIC'}`;
+    else $titulo.textContent = `Dente ${numeroNaBoca(exame.dentes, s.dente)} · ${NOME_FACE[s.face]} · sítio ${estado.indice + 1} de ${sequencia.length} · ${estado.campo.toUpperCase()}`;
     $titulo.classList.toggle('completo', !somenteLeitura && !!sequencia.length && !s);
     if ($alvoSS) {
       const alvo = sequencia[sitioDoSS(estado, sequencia)]; // o botão diz qual sítio ele marca
@@ -151,7 +152,9 @@ export function render(container, ctxExame) {
       const celula = e.target.closest('.sub-c[data-i]');
       if (celula && !celula.disabled) {
         const i = Number(celula.dataset.i);
-        if (celula.dataset.linha === 'SS') {
+        if (celula.dataset.linha === 'SS' && i === estado.indice && estado.campo === 'ss') {
+          agir(() => alterar(ex => alternarSS(estado, sequencia, garantirSub(ex)))); // a casa do cursor: como a tecla SS
+        } else if (celula.dataset.linha === 'SS') {
           alterar(ex => alternarSSDe(garantirSub(ex), sequencia[i].chave));
           pintarSitio(i);
         } else {

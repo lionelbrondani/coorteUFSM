@@ -1,5 +1,5 @@
 // Periograma por teclado (PS / NIC / SS): lógica pura, sem DOM.
-// estado = { indice, campo: 'ps' | 'nic', ultimo? } (ultimo: sítio cujo NIC acabou de ser digitado); sequencia vem de sequenciaPeriograma(exame.dentes).
+// estado = { indice, campo: 'ps' | 'nic' | 'ss' }; sequencia vem de sequenciaPeriograma ou sequenciaQuadrante. Ordem: PS, NIC, SS.
 
 function garantir(sub) {
   ['ps', 'nic', 'ss'].forEach(k => { if (!sub[k]) sub[k] = {}; });
@@ -12,32 +12,34 @@ export function criarEstadoPerio(sequencia, sub) {
   return { indice: i < 0 ? sequencia.length : i, campo: 'ps' };
 }
 
-// Grava o valor (inteiro) no campo do cursor e avança: ps → nic do mesmo sítio; nic → próximo sítio em ps.
+// Número digitado: PS → NIC do mesmo sítio → SS do mesmo sítio. No passo SS, o número quer dizer "sem sangramento":
+// vai ao próximo sítio e já é o PS dele (no último sítio, só vai ao fim, sem gravar).
 export function digitar(estado, sequencia, sub, valor) {
-  const sitio = sequencia[estado.indice];
-  if (!sitio) return;
+  if (!sequencia[estado.indice]) return;
+  if (estado.campo === 'ss') {
+    estado.indice += 1;
+    estado.campo = 'ps';
+    if (!sequencia[estado.indice]) return;
+  }
   garantir(sub);
-  delete estado.ultimo;
-  sub[estado.campo][sitio.chave] = Number(valor);
-  if (estado.campo === 'ps') {
-    estado.campo = 'nic';
-  } else {
-    estado.ultimo = estado.indice;
+  sub[estado.campo][sequencia[estado.indice].chave] = Number(valor);
+  estado.campo = estado.campo === 'ps' ? 'nic' : 'ss';
+}
+
+// Índice do sítio que o botão SS marca (o do cursor), ou -1 no fim.
+export function sitioDoSS(estado, sequencia) {
+  return sequencia[estado.indice] ? estado.indice : -1;
+}
+
+// Tecla SS: alterna o sangramento do sítio do cursor. No passo SS, segue para o PS do próximo sítio.
+export function alternarSS(estado, sequencia, sub) {
+  const i = sitioDoSS(estado, sequencia);
+  if (i < 0) return;
+  alternarSSDe(sub, sequencia[i].chave);
+  if (estado.campo === 'ss') {
     estado.indice += 1;
     estado.campo = 'ps';
   }
-}
-
-// Índice do sítio que o botão SS marca, ou -1. A ordem falada é PS, NIC, SS: logo depois do NIC, é o sítio
-// que acabou; depois de começar outro sítio, tocar numa casa ou voltar, é o do cursor.
-export function sitioDoSS(estado, sequencia) {
-  const i = estado.ultimo !== undefined ? estado.ultimo : estado.indice;
-  return sequencia[i] ? i : -1;
-}
-
-export function alternarSS(estado, sequencia, sub) {
-  const i = sitioDoSS(estado, sequencia);
-  if (i >= 0) alternarSSDe(sub, sequencia[i].chave);
 }
 
 // Sangramento de um sítio qualquer (toque na casa da linha SS), sem mexer no cursor.
@@ -47,19 +49,17 @@ export function alternarSSDe(sub, chave) {
   else sub.ss[chave] = 1;
 }
 
-// Não apaga valores. No fim da sequência, volta ao último sítio em nic.
+// Não apaga valores. Anda para trás passando pela SS: ss → nic → ps → ss do sítio anterior (também a partir do fim).
 export function voltar(estado) {
-  delete estado.ultimo;
-  if (estado.campo === 'nic') {
-    estado.campo = 'ps';
-  } else if (estado.indice > 0) {
+  if (estado.campo === 'ss') estado.campo = 'nic';
+  else if (estado.campo === 'nic') estado.campo = 'ps';
+  else if (estado.indice > 0) {
     estado.indice -= 1;
-    estado.campo = 'nic';
+    estado.campo = 'ss';
   }
 }
 
 export function irPara(estado, indice, campo = 'ps') {
-  delete estado.ultimo;
   estado.indice = indice;
   estado.campo = campo;
 }

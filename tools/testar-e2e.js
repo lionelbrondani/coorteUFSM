@@ -182,7 +182,8 @@ async function principal() {
     const valores = [3, 2, 1, 1, 2, 0, 4, 3, 1, 2, 0, 1];
     for (const [i, v] of valores.entries()) {
       await pagina.click(`.sub-tecla.principal[data-v="${v}"]`);
-      if (i === 1) { // PS e NIC do 1º sítio digitados: o SS vem por último e é dele
+      if (i === 1) { // PS e NIC do 1º sítio digitados: o cursor está na casa SS dele; os números seguintes pulam a SS
+        assert.equal(await pagina.locator('.sub-c.cursor[data-linha=SS]').count(), 1, 'cursor na casa SS');
         assert.match(await pagina.textContent('.sub-tecla[data-acao=ss]'), /16 V D/);
         await pagina.click('.sub-tecla[data-acao=ss]');
       }
