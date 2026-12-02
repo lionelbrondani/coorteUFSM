@@ -38,7 +38,7 @@ export async function render(container, ctx) {
   function desenhar(erro = '') {
     container.innerHTML = `
       <section class="cartao login">
-        <div class="login-logos"><img src="icones/logo-ufsm.png" alt="Universidade Federal de Santa Maria"><img src="icones/logo-coorte.png" alt="Coorte de Adolescentes"></div>
+        <div class="login-logos"><img src="icones/logo-ufsm.png" alt="Universidade Federal de Santa Maria"><img src="icones/logo-coorte-branca.png" alt="Coorte de Adolescentes"></div>
         <h1>Coleta de exames bucais</h1>
         ${p.motivo ? `<div class="info-texto">${esc(p.motivo)}</div>` : ''}
         <div class="abas" role="tablist">
