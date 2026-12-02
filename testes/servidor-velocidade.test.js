@@ -87,3 +87,56 @@ test('lerColunas_ devolve o mesmo que coluna a coluna', () => {
   assert.equal(linhas[0].idExame, 'EXAME2345ABC');
   assert.equal(linhas[0].naoExiste, '');
 });
+
+const MIN = 60 * 1000;
+const DIA = 24 * 3600 * 1000;
+const sessoes = s => s.avaliar("lerTabela_(abaSistema_('Sessoes'))");
+const sessaoDe = (s, idUsuario) => sessoes(s).filter(x => x.idUsuario === idUsuario);
+
+test('pedido dentro de 1 hora não regrava a sessão', () => {
+  const { s, aluno, contador } = cenario();
+  s.relogio.definir(T0 + 10 * MIN);
+  contador.zerar();
+  assert.equal(s.chamar('sincronizar', {}, aluno.token).ok, true);
+  assert.equal(contador.contagem.lock, 0, 'trava');
+  assert.equal(contador.contagem.flush, 0, 'flush');
+  assert.equal(contador.contagem.setValues, 0, 'gravações');
+  assert.equal(sessaoDe(s, aluno.usuario.idUsuario)[0].ultimoUso, new Date(T0).toISOString());
+});
+
+test('pedido depois de 1 hora renova a sessão', () => {
+  const { s, aluno } = cenario();
+  const agora = T0 + 61 * MIN;
+  s.relogio.definir(agora);
+  assert.equal(s.chamar('sincronizar', {}, aluno.token).ok, true);
+  const sessao = sessaoDe(s, aluno.usuario.idUsuario)[0];
+  assert.equal(sessao.ultimoUso, new Date(agora).toISOString());
+  assert.equal(sessao.expiraEm, new Date(agora + 30 * DIA).toISOString());
+});
+
+test('sincronizar com exame: 2 aberturas e no máximo 11 leituras, sem trava', () => {
+  const { s, aluno, contador } = cenario();
+  s.relogio.definir(T0 + 10 * MIN);
+  contador.zerar();
+  assert.equal(s.chamar('sincronizar', {}, aluno.token).ok, true);
+  assert.equal(contador.contagem.openById, 2, 'aberturas');
+  assert.ok(contador.contagem.getValues <= 11, `leituras: ${contador.contagem.getValues}`);
+  assert.equal(contador.contagem.lock, 0, 'trava');
+});
+
+test('renovação acha a linha pelo tokenHash mesmo se as linhas mudaram', () => {
+  const { s, prof, aluno } = cenario();
+  assert.equal(s.chamar('login', { email: 'prof@exemplo.com', senhaDerivada: 'p' }).ok, true); // 3ª sessão
+  s.avaliar("abaSistema_('Sessoes').deleteRow(2)"); // some a sessão da ativação do professor: as outras sobem uma linha
+  const antes = sessoes(s);
+  assert.equal(antes.length, 2);
+  const agora = T0 + 2 * 60 * MIN;
+  s.relogio.definir(agora);
+  s.avaliar(`renovarSessao_(sha256Hex_(${JSON.stringify(aluno.token)}))`);
+  const depois = sessoes(s);
+  const doAluno = depois.filter(x => x.idUsuario === aluno.usuario.idUsuario)[0];
+  assert.equal(doAluno._linha, 2);
+  assert.equal(doAluno.ultimoUso, new Date(agora).toISOString());
+  const outra = depois.filter(x => x.idUsuario === prof.usuario.idUsuario)[0];
+  assert.deepEqual(outra, antes.filter(x => x.idUsuario === prof.usuario.idUsuario)[0], 'a outra sessão não mudou');
+});

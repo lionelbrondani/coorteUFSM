@@ -4,6 +4,8 @@
 const ALFABETO_CODIGO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const VALIDADE_CODIGO_MS = 7 * 24 * 3600 * 1000;
 const VALIDADE_SESSAO_MS = 30 * 24 * 3600 * 1000;
+// A sessão só é regravada (com trava) quando o último uso registrado tem mais que isto.
+const RENOVAR_SESSAO_MS = 3600 * 1000;
 const MSG_LOGIN_INVALIDO = 'E-mail ou senha incorretos.';
 
 function sha256Hex_(texto) {
@@ -222,18 +224,26 @@ function usuarioDoToken_(token, acao) {
   const t = texto_(token);
   if (!t) erro_('SESSAO', 'Sessão inválida ou vencida.');
   const hash = sha256Hex_(t);
-  return comTrava_(function () {
+  // Só leitura, sem a trava: a maioria dos pedidos não grava nada aqui (um aparelho não espera o outro).
+  const sessao = lerTabela_(abaSistema_('Sessoes')).filter(function (s) { return s.tokenHash === hash; })[0];
+  if (!sessao || !(Date.parse(sessao.expiraEm) >= Date.now())) erro_('SESSAO', 'Sessão inválida ou vencida.');
+  const usuario = lerTabela_(abaSistema_('Usuarios')).filter(function (u) { return u.idUsuario === sessao.idUsuario; })[0];
+  if (!usuario) erro_('SESSAO', 'Sessão inválida ou vencida.');
+  if (!(Date.now() - Date.parse(sessao.ultimoUso) < RENOVAR_SESSAO_MS)) renovarSessao_(hash);
+  if (usuario.ativo !== '1' && acao !== 'enviarExame') erro_('DESATIVADO', 'Conta desativada.');
+  return usuarioPublico_(usuario);
+}
+
+/** Estende a sessão (último uso + 30 dias). Relê a aba dentro da trava: o número da linha pode ter mudado. */
+function renovarSessao_(tokenHash) {
+  comTrava_(function () {
     const sh = abaSistema_('Sessoes');
-    const sessao = lerTabela_(sh).filter(function (s) { return s.tokenHash === hash; })[0];
-    if (!sessao || !(Date.parse(sessao.expiraEm) >= Date.now())) erro_('SESSAO', 'Sessão inválida ou vencida.');
-    const usuario = lerTabela_(abaSistema_('Usuarios')).filter(function (u) { return u.idUsuario === sessao.idUsuario; })[0];
-    if (!usuario) erro_('SESSAO', 'Sessão inválida ou vencida.');
+    const sessao = lerTabela_(sh).filter(function (s) { return s.tokenHash === tokenHash; })[0];
+    if (!sessao) return;
     const agora = Date.now();
     atualizarObjeto_(sh, sessao._linha, {
       ultimoUso: new Date(agora).toISOString(),
       expiraEm: new Date(agora + VALIDADE_SESSAO_MS).toISOString(),
     });
-    if (usuario.ativo !== '1' && acao !== 'enviarExame') erro_('DESATIVADO', 'Conta desativada.');
-    return usuarioPublico_(usuario);
   });
 }
