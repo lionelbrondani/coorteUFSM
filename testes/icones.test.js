@@ -41,3 +41,8 @@ test('topo: as logos são um link para o início, com as logos novas', () => {
   assert.match(index, /logo-ufsm\.png" alt="Universidade Federal de Santa Maria"/);
   assert.match(index, /<meta name="theme-color" content="#1e4f8a">/);
 });
+
+test('sorriso() é o mesmo desenho de icones/sorriso.svg', async () => {
+  const { sorriso } = await import('../app/js/icones.js');
+  assert.equal(sorriso(), readFileSync(path.join(raiz, 'app', 'icones', 'sorriso.svg'), 'utf8').trim());
+});

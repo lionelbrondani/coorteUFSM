@@ -131,7 +131,7 @@ async function principal() {
     await contexto.setOffline(true);
     await pagina.reload();
     await pagina.waitForSelector('#contador');
-    assert.match(await pagina.textContent('h1'), /Olá, Aluno E2E/);
+    assert.match(await pagina.textContent('h1'), /OLÁ, ALUNO!/);
     passo(3, 'modo avião ligado e página recarregada');
     passo(4, 'o app abriu offline (tela inicial com o nome do aluno)');
 

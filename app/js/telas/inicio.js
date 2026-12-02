@@ -1,11 +1,12 @@
-// Tela inicial: atalhos, contador de exames, rascunhos, cópia de segurança e saída.
+// Tela inicial: faixa com a saudação e o novo exame, atalhos, rascunhos, cópia de segurança e saída.
 import { gerarBackup, itensDaFila } from '../fila.js';
 import { contarMeusExames } from '../meus-exames.js';
 import { listarPorEmail } from '../db.js';
 import { sair } from '../auth.js';
 import { prontoOffline } from '../offline.js';
 import { CONFIG } from '../config.js';
-import { esc } from '../util.js';
+import { esc, primeiroNome, linhaDaFaixa, textoContador } from '../util.js';
+import { icone, sorriso } from '../icones.js';
 
 
 export function textoConfirmarSaida(n) {
@@ -33,36 +34,42 @@ async function mostrarEstadoOffline(el) {
   if (!el.isConnected) return;
   el.hidden = false;
   el.classList.toggle('pronto', pronto);
-  el.textContent = pronto ? 'Pronto para usar sem internet ✓' : 'Preparando o uso sem internet…';
+  el.innerHTML = pronto ? `${icone('nuvem', 'p')}Pronto para usar sem internet` : 'Preparando o uso sem internet…';
   if (!pronto) setTimeout(() => { if (el.isConnected) mostrarEstadoOffline(el); }, 2000);
 }
 
 export async function render(container, ctx) {
   const { conta } = ctx;
-  const [{ total, naOnda }, rascunhos] = await Promise.all([
+  const [{ total, naOnda, onda }, rascunhos] = await Promise.all([
     contarMeusExames(conta.email), listarPorEmail('rascunhos', conta.email),
   ]);
   const professor = conta.perfil === 'professor';
+  const nome = primeiroNome(conta.nome);
+  const linhaNav = (ir, ic, titulo, texto) => `<button type="button" class="linha-nav" data-ir="${ir}">
+      <span class="linha-nav-ic">${icone(ic)}</span><span class="linha-nav-texto"><b>${titulo}</b><span>${texto}</span></span>${icone('seta')}</button>`;
 
   container.innerHTML = `
-    <section class="cartao">
-      <h1>Olá, ${esc(conta.nome)}</h1>
-      <p class="contador" id="contador">Meus exames: ${total} (${naOnda} nesta onda)</p>
-      <p class="estado-offline" id="estado-offline" role="status" hidden></p>
-      ${conta.desativado ? '<div class="erro-texto">Sua conta foi desativada. Envie o que estiver guardado e fale com o professor.</div>' : ''}
+    <section class="faixa-marinho">
+      <div class="faixa-bola" aria-hidden="true"></div>
+      <div class="faixa-sorriso" aria-hidden="true">${sorriso()}</div>
+      <div class="faixa-linha">${esc(linhaDaFaixa(onda))}</div>
+      <h1 class="bebas faixa-titulo">${nome ? `OLÁ, ${esc(nome)}!` : 'OLÁ!'}</h1>
+      <p class="faixa-resumo" id="contador">${esc(textoContador(total, naOnda, onda))}</p>
+      <button type="button" class="btn-branco" data-ir="novo-exame">${icone('mais', 'g')}Novo exame</button>
     </section>
-    <section class="cartao grade-inicio">
-      <button type="button" class="btn-pri btn-grande largo" data-ir="novo-exame">Novo exame</button>
-      <button type="button" class="btn-sec btn-grande" data-ir="meus-exames">Meus exames</button>
-      ${professor ? '<button type="button" class="btn-sec btn-grande" data-ir="professor">Área do professor</button>' : ''}
-    </section>
+    ${conta.desativado ? '<div class="erro-texto">Sua conta foi desativada. Envie o que estiver guardado e fale com o professor.</div>' : ''}
+    <nav class="linhas-nav" aria-label="Atalhos">
+      ${linhaNav('meus-exames', 'lista', 'Meus exames', 'Ver os exames e baixar a ficha')}
+      ${professor ? linhaNav('professor', 'painel', 'Área do professor', 'Alunos, pacientes e exames') : ''}
+    </nav>
     ${rascunhos.length ? `<section class="cartao"><h2>Exames em andamento</h2>
       <ul class="lista">${rascunhos.map(r => `<li><span>${esc(r.codigoPaciente || 'Paciente não escolhido')} · ${esc(r.dataExame || '')}</span>
         <button type="button" class="btn-sec btn-pequeno" data-continuar="${esc(r.idExame)}">Continuar</button></li>`).join('')}</ul></section>` : ''}
-    <section class="cartao rodape-inicio">
-      <button type="button" class="btn-sec" id="btn-backup">Baixar cópia de segurança</button>
-      <button type="button" class="btn-sec btn-perigo" id="btn-sair">Sair</button>
-    </section>`;
+    <p class="estado-offline" id="estado-offline" role="status" hidden></p>
+    <div class="rodape-inicio">
+      <button type="button" class="btn-texto" id="btn-backup">${icone('baixar', 'p')}Cópia de segurança</button>
+      <button type="button" class="btn-texto btn-perigo" id="btn-sair">${icone('sair', 'p')}Sair</button>
+    </div>`;
 
   mostrarEstadoOffline(container.querySelector('#estado-offline'));
   container.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ctx.navegar(b.dataset.ir)));

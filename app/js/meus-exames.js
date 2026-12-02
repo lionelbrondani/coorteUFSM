@@ -38,5 +38,5 @@ export async function listaMeusExames(email) {
 export async function contarMeusExames(email) {
   const [lista, dados] = await Promise.all([listaMeusExames(email), dadosSincronizados(email)]);
   const onda = dados && dados.onda ? String(dados.onda) : '';
-  return { total: lista.length, naOnda: onda ? lista.filter(e => e.dataExame.startsWith(onda)).length : 0 };
+  return { total: lista.length, naOnda: onda ? lista.filter(e => e.dataExame.startsWith(onda)).length : 0, onda };
 }

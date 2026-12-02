@@ -61,7 +61,7 @@ test('contarMeusExames: total e os da onda, sem contar duas vezes', async () => 
   await adicionarAFila(exameDeTeste({ idExame: 'E1', idEnvio: 'v1', email: EMAIL, dataExame: '2026-11-20' }));
   await adicionarAFila(exameDeTeste({ idExame: 'E2', idEnvio: 'v2', email: EMAIL, dataExame: '2026-11-27' }));
   const c = await contarMeusExames(EMAIL);
-  assert.deepEqual(c, { total: 3, naOnda: 2 });
+  assert.deepEqual(c, { total: 3, naOnda: 2, onda: '2026' });
 });
 
 test('temPdf vai para a lista: falso é PDF pendente; servidor antigo não informa', async () => {

@@ -5,3 +5,10 @@ export const NOMES_ICONES = ['mais', 'lista', 'painel', 'pessoas', 'paciente', '
 export function icone(nome, classe = '') {
   return `<svg class="ic${classe ? ' ' + classe : ''}" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 }
+
+// Sorriso da Coorte (o mesmo de icones/sorriso.svg), para enfeitar a faixa sem uma requisição a mais.
+export function sorriso() {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 102 71" fill="none">'
+    + '<path d="M5 19.4a45 45 0 0 0 90 0" stroke="currentColor" stroke-width="10"/>'
+    + '<circle cx="95" cy="5.8" r="5.8" fill="currentColor"/></svg>';
+}
