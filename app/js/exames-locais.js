@@ -44,6 +44,10 @@ export async function carregarExame(conta, idExame, { guardar = true } = {}) {
     if (rascunho && norm(rascunho.email) === email) return doAparelho(rascunho);
   }
 
+  // Já enviado: a cópia guardada no aparelho abre na hora; o servidor (que demora segundos) só quando não há cópia.
+  const guardado = await exameGuardado(email, idExame);
+  if (guardado) return { ...guardado, origem: 'aparelho' };
+
   const atual = (await obter('contas', email)) || conta;
   try {
     const r = await chamar('obterExame', { idExame }, atual.token);
@@ -52,8 +56,6 @@ export async function carregarExame(conta, idExame, { guardar = true } = {}) {
   } catch (e) {
     if (!(e instanceof ErroApi) || !USA_COPIA.includes(e.codigo)) throw e;
   }
-  const copia = await exameGuardado(email, idExame);
-  if (copia) return { ...copia, origem: 'aparelho' };
   if (naFila) return doAparelho(naFila);
   throw new Error('SEM_COPIA');
 }

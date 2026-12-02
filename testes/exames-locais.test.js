@@ -59,9 +59,21 @@ test('conta desativada: as cópias dela somem', async () => {
   assert.ok(await exameGuardado(B.email, eb.idExame));
 });
 
-test('carregarExame: servidor responde, atualiza a cópia', async () => {
+test('exame enviado com cópia abre do aparelho sem chamar o servidor', async () => {
+  const { rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  rede.chamadas.length = 0;
+  const r = await carregarExame(A, e.idExame);
+  assert.equal(r.origem, 'aparelho');
+  assert.equal(r.nome, 'Maria Silva');
+  assert.equal(r.exame.idExame, e.idExame);
+  assert.ok(!rede.chamadas.includes('obterExame'), 'não foi ao servidor');
+});
+
+test('exame enviado sem cópia busca no servidor e guarda', async () => {
   const { s, A, enviar } = await montarRede();
   const e = await enviar(A);
+  await apagarExamesGuardados(A.email);
   s.avaliar(`(function(){ const l = linhaDeColetas_('${e.idExame}'); atualizarObjeto_(abaColetas_(), l._linha, { PS_16_V_D: 7 }); })()`);
   const r = await carregarExame(A, e.idExame);
   assert.equal(r.origem, 'servidor');

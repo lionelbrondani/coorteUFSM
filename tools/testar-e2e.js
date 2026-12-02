@@ -291,7 +291,7 @@ async function principal() {
     assert.equal(banco.fichas[0].idExame, envio.idExame);
     passo(11, `PDF no Drive: ${banco.arquivos[0].nome}`);
 
-    // 12. O aluno revê o exame pelo servidor e baixa o PDF.
+    // 12. O aluno revê o exame (pela cópia do aparelho, sem esperar o servidor) e baixa o PDF.
     const casaPs = `td[data-linha="PS"][data-chave="${sitios[0]}"]`;
     const abrirFicha = async p => {
       await p.click('[data-ir=meus-exames]');
@@ -301,11 +301,11 @@ async function principal() {
     await abrirFicha(pagina);
     assert.equal(await pagina.textContent(casaPs), String(envio.sub.ps[sitios[0]]));
     assert.match(await pagina.textContent('.ficha-dados'), /=Teste E2E/);
-    assert.equal(await pagina.getByText('Cópia guardada no aparelho').count(), 0);
+    assert.equal(await pagina.getByText('Cópia guardada no aparelho').count(), 1); // abre pela cópia, sem esperar o servidor
     const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#btn-pdf')]);
     assert.equal(download.suggestedFilename(), banco.arquivos[0].nome);
     assert.equal(readFileSync(await download.path()).subarray(0, 5).toString(), '%PDF-');
-    passo(12, 'exame enviado aberto pelo servidor; PDF baixado');
+    passo(12, 'exame enviado aberto da cópia do aparelho; PDF baixado');
 
     // 13. Sem internet: o mesmo exame abre da cópia do aparelho e o PDF ainda é gerado.
     await contexto.setOffline(true);
