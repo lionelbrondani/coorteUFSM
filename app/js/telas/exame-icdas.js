@@ -22,7 +22,7 @@ export function render(container, ctxExame) {
     const desenho = `<div class="icdas-desenho">${svgDente(exame, d)}</div>`;
     return `<div class="icdas-dente${ok ? '' : ' apagado'}" data-dente="${d}">${ehSuperior(d) ? rot + desenho : desenho + rot}</div>`;
   }
-  const arcada = (metades, titulo) => `<div class="icdas-arcada"><div class="icdas-arcada-titulo">${titulo}</div>
+  const arcada = (metades, titulo) => `<div class="icdas-arcada"><div class="icdas-arcada-titulo"><span class="selo-face">${titulo}</span></div>
     <div class="icdas-metades">${metades.map(m => `<div class="icdas-metade">${m.map(celula).join('')}</div>`).join('')}</div></div>`;
 
   container.innerHTML = `<div class="icdas">

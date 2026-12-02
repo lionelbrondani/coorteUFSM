@@ -103,3 +103,14 @@ export async function finalizarExame(exame, deps = {}) {
   try { await adicionar(envio); } catch (e) { throw marcar(e, 'fila'); }
   try { await (deps.descartarRascunho || descartarRascunho)(exame.idExame); } catch (e) { throw marcar(e, 'rascunho'); }
 }
+
+// Etapas sem pendência (as mesmas regras de pendencias()): ganham o ✓ na aba. Dentes e Revisar não entram.
+export function abasConcluidas(exame) {
+  const nao = exame.naoRealizadas || {};
+  const feitas = new Set();
+  if (!vazio(exame.peso) && !vazio(exame.altura) && !vazio(exame.examinador)) feitas.add('identificacao');
+  if (temMarca(exame.supra) || nao.supra) feitas.add('supra');
+  if (temMarca(exame.sub) || nao.sub) feitas.add('sub');
+  if (icdasPreenchido(exame.icdas) || nao.icdas) feitas.add('icdas');
+  return feitas;
+}

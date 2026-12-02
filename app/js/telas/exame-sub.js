@@ -10,10 +10,10 @@ const INFERIORES = [[47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37]];
 const LINHAS = ['PS', 'NIC', 'SS'];
 const NOME_FACE = { V: 'Vestibular', P: 'Palatina', L: 'Lingual' };
 const FAIXAS = [
-  { dentes: SUPERIORES, face: () => 'V', titulo: 'Superior vestibular' },
-  { dentes: SUPERIORES, face: () => faceInterna(11), titulo: 'Superior palatina' },
-  { dentes: INFERIORES, face: () => 'V', titulo: 'Inferior vestibular' },
-  { dentes: INFERIORES, face: () => faceInterna(41), titulo: 'Inferior lingual' },
+  { dentes: SUPERIORES, face: () => 'V', titulo: 'Superior · vestibular' },
+  { dentes: SUPERIORES, face: () => faceInterna(11), titulo: 'Superior · palatina' },
+  { dentes: INFERIORES, face: () => 'V', titulo: 'Inferior · vestibular' },
+  { dentes: INFERIORES, face: () => faceInterna(41), titulo: 'Inferior · lingual' },
 ];
 
 // Cursor de cada exame, mantido entre desenhos da aba e trocas de aba durante a sessão.
@@ -53,7 +53,7 @@ export function render(container, ctxExame) {
         : `<span class="sub-c vazia${classe(x)}"></span>`)).join('')}`).join('')}
     </div>`;
   };
-  const faixaHtml = f => `<div class="sub-faixa"><div class="sub-faixa-titulo">${f.titulo}</div><div class="sub-metades">${
+  const faixaHtml = f => `<div class="sub-faixa"><div class="sub-faixa-titulo"><span class="selo-face">${f.titulo}</span></div><div class="sub-metades">${
     f.dentes.map(dentes => metadeHtml(dentes, f.face())).join('')}</div></div>`;
 
   const valoresTeclado = [0, 1, 2, 3, 4];

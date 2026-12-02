@@ -1,19 +1,19 @@
 // Contêiner do exame: abas, salvamento no aparelho (debounce 300 ms) e "não realizado" das etapas.
 import { obter } from '../db.js';
 import { itensDaFila, dadosSincronizados } from '../fila.js';
-import { salvarRascunho } from '../exame.js';
+import { salvarRascunho, abasConcluidas } from '../exame.js';
 import { capturarLocalizacao } from '../gps.js';
 import { esc } from '../util.js';
+import { icone } from '../icones.js';
 
-// Contrato das abas: cada módulo exporta render(container, ctxExame).
+// Contrato das abas: cada módulo exporta render(container, ctxExame). O questionário volta quando existir.
 const ABAS = [
-  { id: 'identificacao', titulo: 'Identificação', modulo: () => import('./exame-identificacao.js') },
-  { id: 'dentes', titulo: 'Dentes', modulo: () => import('./exame-dentes.js') },
-  { id: 'questionario', titulo: 'Questionário' },
-  { id: 'supra', titulo: 'Supragengival', modulo: () => import('./exame-supra.js') },
-  { id: 'sub', titulo: 'Subgengival', modulo: () => import('./exame-sub.js') },
-  { id: 'icdas', titulo: 'ICDAS', modulo: () => import('./exame-icdas.js') },
-  { id: 'revisar', titulo: 'Revisar', modulo: () => import('./exame-revisar.js') },
+  { id: 'identificacao', titulo: 'Identificação', icone: 'id', modulo: () => import('./exame-identificacao.js') },
+  { id: 'dentes', titulo: 'Dentes', icone: 'dente', modulo: () => import('./exame-dentes.js') },
+  { id: 'supra', titulo: 'Supragengival', icone: 'supra', modulo: () => import('./exame-supra.js') },
+  { id: 'sub', titulo: 'Subgengival', icone: 'sub', modulo: () => import('./exame-sub.js') },
+  { id: 'icdas', titulo: 'ICDAS', icone: 'icdas', modulo: () => import('./exame-icdas.js') },
+  { id: 'revisar', titulo: 'Revisar', icone: 'revisar', modulo: () => import('./exame-revisar.js') },
 ];
 const COM_NAO_REALIZADO = ['supra', 'sub', 'icdas'];
 const ATRASO_MS = 300;
@@ -38,7 +38,7 @@ export async function render(container, ctx) {
 
   container.innerHTML = `
     <section class="cartao exame-topo">
-      <div><strong>${esc(exame.codigoPaciente)}</strong>${exame.pacienteNovo ? ' · ' + esc(exame.pacienteNovo.nome) : ''}${somenteLeitura ? ' · somente leitura' : ''}</div>
+      <div class="exame-paciente">${icone('paciente')}<span><strong>${esc(exame.codigoPaciente)}</strong>${exame.pacienteNovo ? ' · ' + esc(exame.pacienteNovo.nome) : ''}${somenteLeitura ? ' · somente leitura' : ''}</span></div>
       <div id="estado-salvo" class="estado-salvo" role="status"></div>
     </section>
     <nav class="abas abas-exame" id="abas" role="tablist"></nav>
@@ -70,12 +70,15 @@ export async function render(container, ctx) {
   function alterar(mutador) {
     if (somenteLeitura || travado) return;
     mutador(exame);
+    marcarConcluidas();
     $estado.className = 'estado-salvo';
     $estado.textContent = 'Salvando…';
     clearTimeout(timer);
     timer = setTimeout(gravar, ATRASO_MS);
   }
   if (!somenteLeitura) mostrarEstado(true);
+  // Saída pela logo do topo (ou qualquer troca de tela): grava antes o que ainda espera o atraso.
+  if (!somenteLeitura) ctx.antesDeSair(() => (timer ? gravar() : gravando));
 
   // Ao esconder a página (trocar de app, bloquear a tela, fechar), grava já o que estiver esperando o atraso.
   const aoOcultar = e => {
@@ -108,7 +111,18 @@ export async function render(container, ctx) {
   let geracao = 0;
 
   function desenharAbas() {
-    $abas.innerHTML = ABAS.map(a => `<button type="button" role="tab" data-aba="${a.id}" class="${a.id === atual ? 'ativo' : ''}">${esc(a.titulo)}</button>`).join('');
+    $abas.innerHTML = ABAS.map(a => `<button type="button" role="tab" data-aba="${a.id}" class="${a.id === atual ? 'ativo' : ''}" aria-selected="${a.id === atual}">${icone(a.icone, 'p')}<span>${esc(a.titulo)}</span></button>`).join('');
+    marcarConcluidas();
+  }
+
+  // ✓ verde nas etapas sem pendência; atualizado a cada alteração, sem redesenhar as abas.
+  function marcarConcluidas() {
+    const feitas = abasConcluidas(exame);
+    $abas.querySelectorAll('[data-aba]').forEach(b => {
+      const ok = b.querySelector('.ok');
+      if (feitas.has(b.dataset.aba) && !ok) b.insertAdjacentHTML('beforeend', '<span class="ok" aria-label="concluída">✓</span>');
+      if (!feitas.has(b.dataset.aba) && ok) ok.remove();
+    });
   }
 
   async function abrir(id) {
@@ -121,10 +135,6 @@ export async function render(container, ctx) {
     if (COM_NAO_REALIZADO.includes(id)) {
       const motivo = (exame.naoRealizadas || {})[id];
       if (desenharNaoRealizado(id, motivo)) return;
-    }
-    if (!aba.modulo) {
-      $conteudo.innerHTML = `<h2>${esc(aba.titulo)}</h2><p>Aplicar questionário — em breve</p>`;
-      return;
     }
     let modulo;
     try {

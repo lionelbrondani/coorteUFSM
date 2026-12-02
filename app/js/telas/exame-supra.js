@@ -24,7 +24,7 @@ export function render(container, ctxExame) {
   const supra = () => exame.supra || {};
 
   function faixa(metades, face, titulo) {
-    return `<div class="supra-faixa"><div class="supra-faixa-titulo">${titulo}</div><div class="supra-metades">${metades.map(dentes =>
+    return `<div class="supra-faixa"><div class="supra-faixa-titulo"><span class="selo-face">${titulo}</span></div><div class="supra-metades">${metades.map(dentes =>
       `<div class="supra-metade">${dentes.map(d => {
         const ok = examinavel(exame.dentes[d]);
         return `<div class="supra-dente${ok ? '' : ' apagado'}"><span class="supra-num">${numeroNaBoca(exame.dentes, d)}</span><div class="supra-sitios">${
@@ -36,7 +36,7 @@ export function render(container, ctxExame) {
   }
 
   const arcadaHtml = (id, dentes, nomeSup, nomeInt, face) =>
-    `<div class="supra-arcada" data-arcada="${id}">${faixa(dentes, 'V', nomeSup + ' vestibular')}${faixa(dentes, face, nomeSup + ' ' + nomeInt)}</div>`;
+    `<div class="supra-arcada" data-arcada="${id}">${faixa(dentes, 'V', nomeSup + ' · vestibular')}${faixa(dentes, face, nomeSup + ' · ' + nomeInt)}</div>`;
 
   container.innerHTML = `<div class="supra">
     <div class="supra-fixo">

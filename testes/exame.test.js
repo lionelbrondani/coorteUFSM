@@ -109,3 +109,26 @@ test('salvarRascunho não sobrescreve rascunho mais novo (instância velha de um
   await salvarRascunho(nova);
   assert.equal((await obter('rascunhos', original.idExame)).altura, 150);
 });
+
+test('abasConcluidas: exame novo não tem etapa concluída', async () => {
+  const { abasConcluidas } = await import('../app/js/exame.js');
+  assert.deepEqual([...abasConcluidas(novoExame({ conta, pacienteNovo, onda: 1 }))], []);
+});
+
+test('abasConcluidas: identificação com peso, altura e examinador', async () => {
+  const { abasConcluidas } = await import('../app/js/exame.js');
+  const e = novoExame({ conta, pacienteNovo, onda: 1 });
+  Object.assign(e, { peso: 50, altura: 160, examinador: '' });
+  assert.ok(!abasConcluidas(e).has('identificacao'), 'falta examinador');
+  e.examinador = 'Ana';
+  assert.ok(abasConcluidas(e).has('identificacao'));
+});
+
+test('abasConcluidas: supra com uma marca, sub não realizado, ICDAS com uma face', async () => {
+  const { abasConcluidas } = await import('../app/js/exame.js');
+  const e = novoExame({ conta, pacienteNovo, onda: 1 });
+  e.supra = { ipv: { '16_V_D': 1 }, isg: {}, frp: {} };
+  e.naoRealizadas = { sub: 'recusou' };
+  e.icdas = { 16: { O: { s: '0', a: '', r: '' } } };
+  assert.deepEqual([...abasConcluidas(e)].sort(), ['icdas', 'sub', 'supra']);
+});
