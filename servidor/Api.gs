@@ -27,6 +27,7 @@ function doGet() {
 
 function doPost(e) {
   let resposta;
+  esquecerPlanilhas_();
   try {
     garantirPlanilhas_();
     resposta = { ok: true, dados: despachar_(e) };

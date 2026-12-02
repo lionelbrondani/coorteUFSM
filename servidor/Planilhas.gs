@@ -54,7 +54,20 @@ function garantirAbas_(ss) {
 function abaSistema_(nome) { return planilhaSistema_().getSheetByName(nome); }
 function abaColetas_() { return planilhaColetas_().getSheetByName(ABA_COLETAS); }
 
+/* Planilhas já abertas neste pedido: abrir de novo é uma ida aos servidores do Google. `var` (sem zona morta):
+   o Apps Script não garante a ordem de carga dos arquivos. doPost zera no começo de cada pedido. */
+var planilhasAbertas_ = {};
+
+function esquecerPlanilhas_() {
+  planilhasAbertas_ = {};
+}
+
 function abrirOuCriar_(chave, titulo, iniciar) {
+  if (!planilhasAbertas_[chave]) planilhasAbertas_[chave] = abrirOuCriarSemGuardar_(chave, titulo, iniciar);
+  return planilhasAbertas_[chave];
+}
+
+function abrirOuCriarSemGuardar_(chave, titulo, iniciar) {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty(chave);
   if (id) return SpreadsheetApp.openById(id);
@@ -97,8 +110,10 @@ function cabecalhoDe_(sh) {
 function lerTabela_(sh) {
   const n = sh.getLastRow();
   if (n < 2) return [];
-  const cab = cabecalhoDe_(sh);
-  const valores = sh.getRange(2, 1, n - 1, cab.length).getValues();
+  // Cabeçalho e dados numa leitura só.
+  const tudo = sh.getRange(1, 1, n, sh.getLastColumn()).getValues();
+  const cab = tudo[0].map(String);
+  const valores = tudo.slice(1);
   const saida = [];
   valores.forEach(function (linha, i) {
     if (linha.every(function (v) { return v === '' || v == null; })) return;
@@ -109,21 +124,37 @@ function lerTabela_(sh) {
   return saida;
 }
 
+/** Buraco máximo (em colunas) que lerColunas_ lê junto, para não fazer outra leitura. */
+var LACUNA_COLUNAS_ = 10;
+
 /** Só as colunas pedidas (por nome no cabeçalho), como objetos de texto com `_linha`. Para abas largas como COLETAS. */
 function lerColunas_(sh, nomes) {
   const n = sh.getLastRow();
   if (n < 2) return [];
   const cab = cabecalhoDe_(sh);
-  const blocos = nomes.map(function (nome) {
-    const c = cab.indexOf(nome);
-    return c < 0 ? null : sh.getRange(2, c + 1, n - 1, 1).getValues();
+  const indices = nomes.map(function (nome) { return cab.indexOf(nome); });
+  // Colunas vizinhas (buracos de até LACUNA_COLUNAS_) saem numa leitura só, em vez de uma por coluna.
+  const validos = indices.filter(function (c, k) { return c >= 0 && indices.indexOf(c) === k; })
+    .sort(function (a, b) { return a - b; });
+  const blocos = [];
+  validos.forEach(function (c) {
+    const atual = blocos[blocos.length - 1];
+    if (atual && c - atual.fim - 1 <= LACUNA_COLUNAS_) atual.fim = c;
+    else blocos.push({ inicio: c, fim: c });
+  });
+  blocos.forEach(function (b) {
+    b.valores = sh.getRange(2, b.inicio + 1, n - 1, b.fim - b.inicio + 1).getValues();
+  });
+  const blocoDe = indices.map(function (c) {
+    return c < 0 ? null : blocos.filter(function (b) { return c >= b.inicio && c <= b.fim; })[0];
   });
   const saida = [];
   for (let i = 0; i < n - 1; i++) {
     const o = { _linha: i + 2 };
     let vazia = true;
     nomes.forEach(function (nome, k) {
-      const v = blocos[k] ? texto_(blocos[k][i][0]) : '';
+      const b = blocoDe[k];
+      const v = b ? texto_(b.valores[i][indices[k] - b.inicio]) : '';
       if (v !== '') vazia = false;
       o[nome] = v;
     });

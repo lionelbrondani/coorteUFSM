@@ -286,9 +286,9 @@ test('I2: enviar, repetir e sincronizar não leem COLETAS inteira (só colunas n
   s.chamar('enviarExame', { envio: envio({ idEnvio: 'envio-outro-2' }) }, aluno.token); // mesmo idExame, outro envio
   s.chamar('sincronizar', {}, aluno.token);
   const coletas = s.gas.leituras.filter(l => l.aba === 'Coletas');
-  assert.ok(coletas.some(l => l.linha === 2 && l.nLinhas === 2 && l.nColunas === 1), 'a coluna idExame foi lida');
-  // Só o cabeçalho (1 linha) pode ser largo; os dados são lidos coluna a coluna.
-  assert.deepEqual(coletas.filter(l => l.nLinhas > 1 && l.nColunas > 1), [], 'nenhuma leitura de bloco largo em COLETAS');
+  assert.ok(coletas.some(l => l.linha === 2 && l.nLinhas === 2 && l.coluna === 1), 'a coluna idExame foi lida');
+  // Só o cabeçalho (1 linha) pode ser largo; os dados saem em blocos estreitos de colunas vizinhas (COLETAS tem ~1500).
+  assert.deepEqual(coletas.filter(l => l.nLinhas > 1 && l.nColunas > 30), [], 'nenhuma leitura de bloco largo em COLETAS');
   assert.ok(coletas.filter(l => l.linha === 2).length <= 12);
 });
 
