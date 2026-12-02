@@ -146,6 +146,18 @@ Faça **nesta ordem**:
 
 Os exames já enviados podem ser abertos na nova versão e ganham o PDF sozinhos, aos poucos, quando o aluno que os fez abrir o aplicativo com internet.
 
+### 10c. Atualizar para a versão 1.4.0
+
+A 1.4.0 traz o exame por quadrante (com a opção Boca toda), o SS como passo do cursor no subgengival, a pergunta antes de sair pelo botão voltar do celular, o botão para excluir um exame em andamento e a lupa com a legenda do ICDAS. O servidor também ficou mais rápido: cada pedido abre a planilha uma vez só e, na maior parte das vezes, não espera mais a vez de outro aparelho.
+
+1. Com internet, abra o aplicativo em cada aparelho e espere sumir o aviso de exames aguardando envio.
+2. `npm install`, depois `npm run montar` e `clasp push`.
+3. **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão → Implantar**. O link `/exec` continua o mesmo. É este passo que deixa a lista de pacientes e os envios mais rápidos.
+4. Publique o aplicativo: `git add -A`, `git commit -m "Versão 1.4.0"` e `git push` na ramificação `main`.
+5. Em cada aparelho, com internet, toque em **Atualizar** quando aparecer "Nova versão disponível" e espere "Pronto para usar sem internet ✓".
+
+A ordem entre servidor e aplicativo não importa: nenhuma ação da API mudou, então o aplicativo novo funciona com o servidor antigo e vice-versa. Nenhum dado muda: planilha, fichas e PDF continuam iguais.
+
 ### 11. Segurança
 
 **Nunca compartilhe as planilhas nem a pasta "Coorte · Fichas PDF" por link.** Só a conta Gmail do projeto deve ter acesso a elas. Os PDFs têm o nome do adolescente; por isso ficam fora da planilha `COLETAS`. Os alunos nunca abrem a planilha: usam só o aplicativo.

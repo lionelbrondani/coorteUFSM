@@ -209,8 +209,18 @@ Medido no servidor simulado, por pedido (`sincronizar` do aluno): 10 aberturas d
 4. **Log mantido** (auditoria de quem baixou a lista identificada e quem abriu exames): continua uma linha por pedido.
    Decisão minha: cortar o Log economizaria pouco perto dos itens 1 a 3 e perderia rastreabilidade.
 
-Meta, no servidor simulado: `sincronizar` com 2 aberturas, no máximo 8 leituras, nenhuma gravação de sessão, sem trava
-(fora a linha do Log). O ganho real em segundos só é conferido depois de implantar.
+5. **Tabela numa leitura só**: `lerTabela_` lê cabeçalho e dados de uma vez (antes, duas leituras por tabela).
+
+Medido no servidor simulado, com 1 exame na COLETAS e pedido dentro da hora (testes em
+`testes/servidor-velocidade.test.js`):
+
+| Pedido | Antes (aberturas / leituras / trava) | Depois |
+|---|---|---|
+| `sincronizar` | 10 / 24 / sim | 2 / 9 / não |
+| `obterExame` | 8 / 14 / sim | 2 / 8 / não |
+| `listarExames` | 9 / 13 ou mais / sim | 2 / 10 / não |
+
+Fora a linha do Log, nenhuma gravação. O ganho real em segundos só é conferido depois de implantar.
 
 **App:**
 5. **"Ver ficha" usa primeiro a cópia do aparelho**: em `carregarExame`, se existe a cópia guardada do exame
