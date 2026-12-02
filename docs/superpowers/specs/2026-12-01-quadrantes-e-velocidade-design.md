@@ -224,8 +224,10 @@ Fora a linha do Log, nenhuma gravação. O ganho real em segundos só é conferi
 
 **App:**
 5. **"Ver ficha" usa primeiro a cópia do aparelho**: em `carregarExame`, se existe a cópia guardada do exame
-   (`exameGuardado`), ela abre na hora; o servidor só é chamado quando não há cópia (ex.: professor abrindo exame de
-   outro aluno). Hoje o servidor é sempre chamado primeiro para exames já enviados.
+   (`exameGuardado`), ela abre na hora; o servidor só é esperado quando não há cópia (ex.: professor abrindo exame de
+   outro aluno). Hoje o servidor é sempre chamado primeiro para exames já enviados. *Decisão da revisão final:* com
+   cópia, o servidor ainda é consultado em segundo plano (`atualizacao`), regrava a cópia e passa a valer para o PDF; a
+   ficha só é redesenhada se o que aparece mudou. Assim uma correção feita à mão na COLETAS continua chegando ao aluno.
 6. **Lista de pacientes atualizada ao abrir "Novo exame"**: se há internet e a última sincronização (`servidorEm`) tem
    mais de 2 minutos, a tela pede uma sincronização em segundo plano, mostra "Atualizando a lista…" e, quando termina e a
    tela ainda está aberta, redesenha a lista mantendo o que foi digitado na busca. A lista guardada aparece na hora,
@@ -248,7 +250,8 @@ Fora a linha do Log, nenhuma gravação. O ganho real em segundos só é conferi
   `back`; fallback do app instalado.
 - Servidor simulado: contagem de aberturas/leituras/trava por pedido (meta da seção 6); sessão regravada só depois de
   1 hora; sessão vencida e conta desativada continuam recusadas; `lerColunas_` igual ao de antes.
-- `exames-locais`: `carregarExame` com cópia local não chama o servidor; sem cópia, chama.
+- `exames-locais`: `carregarExame` com cópia local não espera o servidor (e o consulta em segundo plano); sem cópia,
+  chama.
 - Os 269 testes atuais continuam passando; `npm run e2e` continua verde.
 
 ## Fica para quem constrói

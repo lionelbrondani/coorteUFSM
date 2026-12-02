@@ -5,6 +5,8 @@ import { montarRede, limparBanco } from './apoio-rede.js';
 import { adicionarAFila, itensDaFila, sincronizar } from '../app/js/fila.js';
 import { obter, gravar } from '../app/js/db.js';
 import { guardarExame, exameGuardado, apagarExamesGuardados, carregarExame } from '../app/js/exames-locais.js';
+import { fichaHtml } from '../app/js/telas/ficha-html.js';
+import { dentesPadrao } from '../app/js/esquema.js';
 
 beforeEach(limparBanco);
 
@@ -59,15 +61,59 @@ test('conta desativada: as cópias dela somem', async () => {
   assert.ok(await exameGuardado(B.email, eb.idExame));
 });
 
-test('exame enviado com cópia abre do aparelho sem chamar o servidor', async () => {
-  const { rede, A, enviar } = await montarRede();
+test('exame enviado com cópia abre do aparelho sem esperar o servidor', async () => {
+  const { A, enviar } = await montarRede();
   const e = await enviar(A);
-  rede.chamadas.length = 0;
+  const fetchReal = globalThis.fetch;
+  globalThis.fetch = (url, opts) => (JSON.parse(opts.body).acao === 'obterExame' ? new Promise(() => {}) : fetchReal(url, opts));
+  try {
+    const r = await carregarExame(A, e.idExame);
+    assert.equal(r.origem, 'aparelho');
+    assert.equal(r.nome, 'Maria Silva');
+    assert.equal(r.exame.idExame, e.idExame);
+  } finally {
+    globalThis.fetch = fetchReal;
+  }
+});
+
+test('cópia aberta se atualiza em segundo plano com a correção feita na COLETAS', async () => {
+  const { s, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  s.avaliar(`(function(){ const l = linhaDeColetas_('${e.idExame}'); atualizarObjeto_(abaColetas_(), l._linha, { PS_16_V_D: 7 }); })()`);
   const r = await carregarExame(A, e.idExame);
   assert.equal(r.origem, 'aparelho');
-  assert.equal(r.nome, 'Maria Silva');
-  assert.equal(r.exame.idExame, e.idExame);
-  assert.ok(!rede.chamadas.includes('obterExame'), 'não foi ao servidor');
+  assert.equal(r.exame.sub.ps['16_V_D'], 3);
+  const novo = await r.atualizacao;
+  assert.equal(novo.origem, 'servidor');
+  assert.equal(novo.exame.sub.ps['16_V_D'], 7);
+  assert.equal(novo.nome, 'Maria Silva');
+  assert.equal((await exameGuardado(A.email, e.idExame)).exame.sub.ps['16_V_D'], 7);
+});
+
+test('exame sem correção: a ficha do servidor é igual à da cópia (nada de "Ficha atualizada" à toa)', async () => {
+  const { A, enviar } = await montarRede();
+  const e = await enviar(A, {
+    codigoPaciente: 'P-2345-ABCD', pacienteNovo: { nome: 'João Novo', nascimento: '2013-01-02' },
+    dentes: { ...dentesPadrao(), 17: 'a', 15: 'd', 26: 'x' },
+    supra: { ipv: { '16_V_D': 1 }, isg: { '16_V_V': 1 }, frp: { '16_V_M': 1 } },
+    sub: { ps: { '16_V_D': 3, '16_V_M': 2 }, nic: { '16_V_D': 4, '16_V_M': 1 }, ss: { '16_V_D': 1 } },
+    icdas: { 16: { O: { s: '2', a: '', r: '' } } },
+  });
+  const r = await carregarExame(A, e.idExame);
+  const novo = await r.atualizacao;
+  assert.ok(novo, 'o servidor respondeu');
+  assert.equal(fichaHtml(novo.exame, { nome: novo.nome }), fichaHtml(r.exame, { nome: r.nome }));
+});
+
+test('atualização em segundo plano sem rede ou com servidor antigo dá null e mantém a cópia', async () => {
+  const { rede, A, enviar } = await montarRede();
+  const e = await enviar(A);
+  rede.cai = true;
+  assert.equal(await (await carregarExame(A, e.idExame)).atualizacao, null);
+  rede.cai = false;
+  rede.alterar = (acao, r) => (acao === 'obterExame' ? { ok: false, codigo: 'DADOS', mensagem: 'Ação desconhecida.', definitivo: true } : r);
+  assert.equal(await (await carregarExame(A, e.idExame)).atualizacao, null);
+  assert.equal((await exameGuardado(A.email, e.idExame)).exame.sub.ps['16_V_D'], 3);
 });
 
 test('exame enviado sem cópia busca no servidor e guarda', async () => {

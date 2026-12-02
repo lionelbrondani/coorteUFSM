@@ -28,23 +28,39 @@ export async function render(container, ctx) {
     return;
   }
   if (!estado.isConnected) return; // saiu da tela enquanto carregava
-  const { exame, nome, origem } = dados;
-  container.innerHTML = `<section class="cartao ficha-topo"><div><h1>Ficha do exame</h1>
-      ${origem === 'aparelho' ? '<p class="sub">Cópia guardada no aparelho.</p>' : ''}</div>
-      <button type="button" class="btn-pri" id="btn-pdf">${icone('pdf', 'p')}Baixar PDF</button></section>
-    ${fichaHtml(exame, { nome })}${rodape}`;
-  ligarVoltar();
-  const botao = container.querySelector('#btn-pdf');
-  botao.addEventListener('click', async () => {
-    botao.disabled = true;
-    botao.textContent = 'Gerando…';
-    try {
-      await baixarFicha(exame, nome);
-    } catch (e) {
-      console.error(e);
-      ctx.avisar('Não foi possível gerar o PDF. Tente de novo.', 'erro');
-    }
-    botao.disabled = false;
-    botao.innerHTML = `${icone('pdf', 'p')}Baixar PDF`; // volta com o ícone
+  let { exame, nome, origem } = dados;
+  let botao;
+  function desenhar() {
+    container.innerHTML = `<section class="cartao ficha-topo"><div><h1>Ficha do exame</h1>
+        ${origem === 'aparelho' ? '<p class="sub">Cópia guardada no aparelho.</p>' : ''}</div>
+        <button type="button" class="btn-pri" id="btn-pdf">${icone('pdf', 'p')}Baixar PDF</button></section>
+      ${fichaHtml(exame, { nome })}${rodape}`;
+    ligarVoltar();
+    const b = botao = container.querySelector('#btn-pdf');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'Gerando…';
+      try {
+        await baixarFicha(exame, nome);
+      } catch (e) {
+        console.error(e);
+        ctx.avisar('Não foi possível gerar o PDF. Tente de novo.', 'erro');
+      }
+      b.disabled = false;
+      b.innerHTML = `${icone('pdf', 'p')}Baixar PDF`; // volta com o ícone
+    });
+  }
+  desenhar();
+
+  // Aberta da cópia: o servidor responde depois. O PDF passa a usar os dados dele; a tela só é redesenhada se o que
+  // aparece mudou (correção feita à mão na COLETAS).
+  if (dados.atualizacao) dados.atualizacao.then(novo => {
+    if (!novo || !botao.isConnected) return;
+    const mudou = fichaHtml(novo.exame, { nome: novo.nome }) !== fichaHtml(exame, { nome });
+    ({ exame, nome } = novo);
+    if (!mudou) return;
+    origem = novo.origem;
+    desenhar();
+    ctx.avisar('Ficha atualizada com os dados do servidor.');
   });
 }

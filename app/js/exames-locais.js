@@ -44,15 +44,20 @@ export async function carregarExame(conta, idExame, { guardar = true } = {}) {
     if (rascunho && norm(rascunho.email) === email) return doAparelho(rascunho);
   }
 
-  // Já enviado: a cópia guardada no aparelho abre na hora; o servidor (que demora segundos) só quando não há cópia.
-  const guardado = await exameGuardado(email, idExame);
-  if (guardado) return { ...guardado, origem: 'aparelho' };
-
   const atual = (await obter('contas', email)) || conta;
-  try {
+  const doServidor = async () => {
     const r = await chamar('obterExame', { idExame }, atual.token);
     if (guardar) await guardarExame(email, r.exame, r.nomePaciente).catch(() => {});
     return { exame: r.exame, nome: r.nomePaciente, origem: 'servidor' };
+  };
+
+  // Já enviado: a cópia guardada no aparelho abre na hora. O servidor (que demora segundos) é consultado sem esperar,
+  // para trazer correções feitas à mão na COLETAS: `atualizacao` dá o exame do servidor (já guardado) ou null.
+  const guardado = await exameGuardado(email, idExame);
+  if (guardado) return { ...guardado, origem: 'aparelho', atualizacao: doServidor().catch(() => null) };
+
+  try {
+    return await doServidor();
   } catch (e) {
     if (!(e instanceof ErroApi) || !USA_COPIA.includes(e.codigo)) throw e;
   }

@@ -192,7 +192,7 @@ Mantenha as contas dos professores e alunos (aba `Usuarios`) e a linha de cabeç
 
 - **Ao enviar**, o exame vai primeiro; o PDF vai logo depois. Se o PDF falhar, o exame já está salvo e o PDF é enviado de novo depois ("PDF pendente" em Meus exames).
 - **Onde fica:** Drive do projeto, pasta "Coorte · Fichas PDF", uma subpasta por onda. A aba `Fichas` da planilha "Coorte · Sistema" tem o link de cada um.
-- **Ver um exame:** o aluno abre os próprios em "Meus exames"; o professor abre todos em "Área do professor → Exames". "Baixar PDF" gera o arquivo na hora, com os dados atuais de `COLETAS`. O PDF do Drive é o registro do momento do envio: se a planilha for corrigida à mão, os dois podem diferir.
+- **Ver um exame:** o aluno abre os próprios em "Meus exames"; o professor abre todos em "Área do professor → Exames". "Baixar PDF" gera o arquivo na hora, com os dados atuais de `COLETAS` (o aluno vê primeiro a cópia do aparelho; com internet, ela é atualizada em seguida e a ficha avisa se mudou; sem internet, vale a cópia). O PDF do Drive é o registro do momento do envio: se a planilha for corrigida à mão, os dois podem diferir.
 - **No aparelho** ficam só os exames da própria conta, para abrir sem internet. Os que o professor abre não ficam guardados. O PDF só é salvo se alguém tocar em "Baixar PDF".
 - **Como é preenchido:** IPV, ISG, FRP (fator retentivo de placa) e SS com `1` ou `0`; dente ausente com um traço; não examinável, tracejado; decíduo, o número dele (ex.: `55`) ao lado do impresso. Na planilha, o decíduo fica na coluna do permanente da mesma posição, com `DENTE_15 = 2`.
 - **Se um aluno for desativado** antes de o PDF ser enviado, o exame dele fica sem PDF no Drive; o professor pode baixá-lo pela tela da ficha.
