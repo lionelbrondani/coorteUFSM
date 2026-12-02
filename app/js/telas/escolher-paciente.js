@@ -2,6 +2,7 @@
 import { dadosSincronizados } from '../fila.js';
 import { novoExame, salvarRascunho } from '../exame.js';
 import { esc } from '../util.js';
+import { icone } from '../icones.js';
 
 const norm = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const LIMITE = 50;
@@ -34,11 +35,11 @@ export async function render(container, ctx) {
       <section class="cartao">
         <h1>Novo exame</h1>
         <p class="sub">Procure o paciente por nome, código ou escola.</p>
-        <label class="campo"><span>Buscar</span><input type="search" id="busca" autocomplete="off" placeholder="Nome, código ou escola"></label>
+        <label class="campo campo-busca"><span>Buscar</span>${icone('buscar', 'p')}<input type="search" id="busca" autocomplete="off" placeholder="Nome, código ou escola"></label>
         <ul class="lista" id="resultado"></ul>
         <div class="acoes-linha">
-          <button type="button" class="btn-sec" id="btn-novo">Paciente não está na lista</button>
-          <button type="button" class="btn-sec" id="btn-cancelar">Cancelar</button>
+          <button type="button" class="btn-sec" id="btn-novo">${icone('paciente', 'p')}Paciente não está na lista</button>
+          <button type="button" class="btn-texto" id="btn-cancelar">${icone('voltar', 'p')}Cancelar</button>
         </div>
       </section>`;
     const lista = container.querySelector('#resultado');
@@ -77,7 +78,7 @@ export async function render(container, ctx) {
           <div class="acoes-linha">
             <button type="submit" class="btn-pri">Começar exame</button>
             ${dados ? '<button type="button" class="btn-sec" id="btn-lista">Voltar à lista</button>' : ''}
-            <button type="button" class="btn-sec" id="btn-cancelar">Cancelar</button>
+            <button type="button" class="btn-texto" id="btn-cancelar">${icone('voltar', 'p')}Cancelar</button>
           </div>
         </form>
       </section>`;

@@ -351,3 +351,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 .usuario span { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
 .usuario-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .cartao h2:not(:first-child) { margin-top: 20px; }
+
+/* Login */
+.login-faixa { text-align: center; padding-top: 22px; padding-bottom: 28px; }
+.login-faixa .login-logos { margin: 0 0 10px; }
+.login-titulo { margin: 0; font-size: 18px; font-weight: 600; color: #fff; }
+/* Busca com lupa */
+.campo-busca { position: relative; }
+.campo-busca > .ic { position: absolute; left: 12px; bottom: 14px; color: var(--suave); pointer-events: none; }
+.campo-busca input { padding-left: 38px; }
+.abrir-ficha { display: inline-flex; align-items: center; gap: 4px; }
+body.na-login .topo-marca { visibility: hidden; }

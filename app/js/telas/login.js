@@ -2,6 +2,7 @@
 import { ativarConta, entrarOnline, entrarOffline } from '../auth.js';
 import { listar } from '../db.js';
 import { esc } from '../util.js';
+import { icone } from '../icones.js';
 
 
 const MENSAGENS = {
@@ -37,9 +38,12 @@ export async function render(container, ctx) {
 
   function desenhar(erro = '') {
     container.innerHTML = `
+      <section class="faixa-marinho login-faixa">
+        <div class="faixa-bola" aria-hidden="true"></div>
+        <div class="login-logos"><img class="topo-ufsm" src="icones/logo-ufsm.png" alt="Universidade Federal de Santa Maria"><img class="topo-coorte" src="icones/logo-coorte-branca.png" alt="Coorte de Adolescentes"></div>
+        <h1 class="login-titulo">Coleta de exames bucais</h1>
+      </section>
       <section class="cartao login">
-        <div class="login-logos"><img src="icones/logo-ufsm.png" alt="Universidade Federal de Santa Maria"><img src="icones/logo-coorte-branca.png" alt="Coorte de Adolescentes"></div>
-        <h1>Coleta de exames bucais</h1>
         ${p.motivo ? `<div class="info-texto">${esc(p.motivo)}</div>` : ''}
         <div class="abas" role="tablist">
           <button type="button" data-aba="entrar" class="${aba === 'entrar' ? 'ativo' : ''}">Entrar</button>

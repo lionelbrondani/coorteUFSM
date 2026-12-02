@@ -2,6 +2,7 @@
 import { listaMeusExames } from '../meus-exames.js';
 import { descartarItem } from '../fila.js';
 import { esc, dataBr } from '../util.js';
+import { icone } from '../icones.js';
 
 const vazio = v => (v === '' || v === null || v === undefined ? '—' : String(v));
 
@@ -27,11 +28,11 @@ export async function render(container, ctx) {
       ${lista.length ? `<ul class="lista lista-exames">${lista.map((e, i) => `<li class="item-exame">
         <button type="button" class="item-exame-corpo" data-i="${i}">
           <span><strong>${esc(e.codigoPaciente)}</strong>${e.nomePaciente ? ' · ' + esc(e.nomePaciente) : ''}</span>
-          <span class="sub">${esc(dataBr(e.dataExame))}</span> <span>${selo(e)}</span><span class="abrir-ficha">Ver ficha ›</span></button>
+          <span class="sub">${esc(dataBr(e.dataExame))}</span> <span>${selo(e)}</span><span class="abrir-ficha">${icone('pdf', 'p')}Ver ficha</span></button>
         ${e.situacao === 'erro' ? `<button type="button" class="btn-sec btn-pequeno btn-perigo" data-descartar="${i}">Descartar</button>` : ''}
         ${e.situacao === 'enviado' ? resumoHtml(e.resumo) : ''}</li>`).join('')}</ul>`
         : '<p class="sub">Nenhum exame ainda.</p>'}
-      <button type="button" class="btn-sec" id="btn-inicio">Voltar ao início</button></section>`;
+      <button type="button" class="btn-texto" id="btn-inicio">${icone('voltar', 'p')}Voltar ao início</button></section>`;
 
     container.querySelector('#btn-inicio').addEventListener('click', () => ctx.navegar('inicio'));
     container.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => {

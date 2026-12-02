@@ -4,6 +4,7 @@ import { baixarFicha } from '../fichas.js';
 import { ErroApi } from '../api.js';
 import { fichaHtml } from './ficha-html.js';
 import { esc } from '../util.js';
+import { icone } from '../icones.js';
 
 function mensagem(e) {
   if (e && e.message === 'SEM_COPIA') return 'Este exame precisa de internet para abrir.';
@@ -13,7 +14,7 @@ function mensagem(e) {
 
 export async function render(container, ctx) {
   const { idExame, voltar = 'meus-exames', guardar = true } = ctx.parametros;
-  const rodape = '<section class="cartao rodape-inicio"><button type="button" class="btn-sec" id="btn-voltar">Voltar</button></section>';
+  const rodape = `<section class="cartao rodape-inicio"><button type="button" class="btn-sec" id="btn-voltar">${icone('voltar', 'p')}Voltar</button></section>`;
   const ligarVoltar = () => container.querySelector('#btn-voltar').addEventListener('click', () => ctx.navegar(voltar, ctx.parametros.filtros ? { filtros: ctx.parametros.filtros } : undefined));
   container.innerHTML = `<section class="cartao"><h1>Ficha do exame</h1><p class="sub" id="ficha-estado" role="status">Carregando…</p></section>${rodape}`;
   ligarVoltar();
@@ -30,7 +31,7 @@ export async function render(container, ctx) {
   const { exame, nome, origem } = dados;
   container.innerHTML = `<section class="cartao ficha-topo"><div><h1>Ficha do exame</h1>
       ${origem === 'aparelho' ? '<p class="sub">Cópia guardada no aparelho.</p>' : ''}</div>
-      <button type="button" class="btn-pri" id="btn-pdf">Baixar PDF</button></section>
+      <button type="button" class="btn-pri" id="btn-pdf">${icone('pdf', 'p')}Baixar PDF</button></section>
     ${fichaHtml(exame, { nome })}${rodape}`;
   ligarVoltar();
   const botao = container.querySelector('#btn-pdf');
@@ -44,6 +45,6 @@ export async function render(container, ctx) {
       ctx.avisar('Não foi possível gerar o PDF. Tente de novo.', 'erro');
     }
     botao.disabled = false;
-    botao.textContent = 'Baixar PDF';
+    botao.innerHTML = `${icone('pdf', 'p')}Baixar PDF`; // volta com o ícone
   });
 }

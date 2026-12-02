@@ -94,6 +94,7 @@ export async function navegar(nome, parametros) {
   if (minha !== estado.ordem) return;
   const saiuDoExame = estado.tela === 'exame' && nome !== 'exame';
   estado.tela = nome;
+  document.body.classList.toggle('na-login', nome === 'login'); // no login as logos grandes ficam na faixa
   if (saiuDoExame && estado.sinc && estado.conta) enviarFichasPendentes(estado.conta).catch(e => console.error('Fichas pendentes', e));
   atualizarAvisos();
   container.innerHTML = '';
