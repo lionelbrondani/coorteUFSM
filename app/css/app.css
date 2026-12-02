@@ -198,7 +198,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 .supra-indices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .supra-indice { min-height: 48px; border-radius: 14px; border: 3px solid var(--cor); background: #fff; font-weight: 700; font-size: 17px; cursor: pointer; }
 .supra-indice.ativo { background: var(--cor); color: #1b1b1b; box-shadow: 0 0 0 2px #1b1b1b inset; }
-.supra-abas-arcada { display: none; margin: 8px 0 0; }
+.supra-seletor { margin-top: 8px; }
+.supra.quadrante .supra-q { height: 60px; }
+.supra.quadrante .supra-num { font-size: 15px; }
+.supra.quadrante .supra-letra { font-size: 14px; }
 .supra-faixa { margin-top: 12px; }
 .supra-faixa-titulo { margin-bottom: 6px; }
 .supra-metades { display: flex; flex-direction: column; gap: 6px; }
@@ -216,11 +219,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marinho); o
 .supra-ponto { position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #1b1b1b; }
 .supra-ponto + .supra-ponto { right: 12px; }
 .supra-rodape { position: sticky; bottom: 0; margin-top: 12px; padding: 12px; text-align: center; font-weight: 700; font-size: 17px; background: #fff; color: var(--marinho-escuro); border-radius: 14px; box-shadow: var(--sombra); }
-@media (max-width: 899px) {
-  .supra-abas-arcada { display: flex; }
-  .supra-arcada.oculta-estreita { display: none; }
-  .supra-q { height: 52px; }
-}
+@media (max-width: 899px) { .supra-q { height: 52px; } }
 
 /* Subgengival */
 .perio { margin: 0 -8px; padding-bottom: calc(var(--sub-teclado-h, 230px) + 16px); }

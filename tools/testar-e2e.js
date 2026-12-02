@@ -165,6 +165,10 @@ async function principal() {
     assert.equal(await pagina.textContent('[data-dente="35"] .dente-num'), '75');
     // Supragengival: 2 sítios de IPV
     await aba('supra');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="1"]', { timeout: 5000 }).catch(() => assert.fail('o Supragengival não abriu no Q1'));
+    assert.equal(await pagina.locator('.supra-q[data-chave="21_V_M"]').count(), 0, 'no Q1 só aparecem os dentes do Q1');
+    await pagina.click('[data-quadrante="todos"]');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="todos"]');
     const letra = chave => pagina.textContent(`.supra-q[data-chave="${chave}"]`);
     for (const chave of ['16_V_D', '16_V_V', '16_V_M', '16_P_P', '21_V_M', '46_L_L']) assert.equal(await letra(chave), chave.slice(-1), 'letra ' + chave);
     await pagina.click('.supra-q[data-chave="16_V_D"]');
