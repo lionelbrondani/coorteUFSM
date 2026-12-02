@@ -40,6 +40,7 @@ const ARQUIVOS = [
   'js/meus-exames.js',
   'js/offline.js',
   'js/periograma.js',
+  'js/quadrantes.js',
   'js/resumos.js',
   'js/roteamento.js',
   'js/supra.js',
