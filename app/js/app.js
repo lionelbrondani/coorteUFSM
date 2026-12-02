@@ -4,6 +4,7 @@ import { itensDaFila, iniciarCicloSincronizacao } from './fila.js';
 import { enviarFichasPendentes } from './fichas.js';
 import { pedirPersistencia } from './db.js';
 import { decidirAposSincronizar, textoBannerSessao, precisaAvisoIos, TEXTO_AVISO_IOS, destinoDaLogo } from './roteamento.js';
+import { instalarGuardaVoltar } from './voltar.js';
 
 // Cada tela exporta render(container, ctx). Telas de outras tarefas entram aqui.
 const TELAS = {
@@ -22,7 +23,7 @@ const TELAS = {
 
 const $ = id => document.getElementById(id);
 // antesDeSair: a tela atual pode registrar uma gravação a fazer antes da troca de tela (o exame grava o rascunho pendente).
-const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0, tela: null, cobrandoLogin: false, antesDeSair: null };
+const estado = { conta: null, sinc: null, pendentes: 0, ordem: 0, tela: null, cobrandoLogin: false, antesDeSair: null, saindo: false };
 
 export function avisar(texto, tipo = 'info') {
   const no = document.createElement('div');
@@ -188,8 +189,44 @@ function registrarServiceWorker() {
   estado.havia = !!navigator.serviceWorker.controller;
 }
 
+// Diálogo do voltar do celular: Ficar fecha e rearma a guarda; Sair grava e tenta sair (no app instalado, pede mais um voltar).
+const TEXTO_SAIR = 'O que você digitou fica guardado no aparelho.';
+const TEXTO_SAIR_DE_NOVO = 'Tudo guardado. Toque em voltar mais uma vez para fechar.';
+
+function abrirDialogoSair({ ficar, sair }) {
+  const dialogo = $('dialogo-sair');
+  const botaoSair = $('btn-sair-app');
+  $('dialogo-sair-texto').textContent = TEXTO_SAIR;
+  botaoSair.hidden = false;
+  botaoSair.disabled = false;
+  dialogo.hidden = false;
+  $('btn-ficar').onclick = () => {
+    dialogo.hidden = true;
+    estado.saindo = false;
+    ficar();
+  };
+  botaoSair.onclick = async () => {
+    botaoSair.disabled = true;
+    if (await sair() === 'ainda-aqui') {
+      $('dialogo-sair-texto').textContent = TEXTO_SAIR_DE_NOVO;
+      botaoSair.hidden = true;
+    }
+  };
+  $('btn-ficar').focus();
+}
+
 async function iniciar() {
   registrarServiceWorker();
+  instalarGuardaVoltar({
+    janela: window,
+    historico: history,
+    mostrarDialogo: abrirDialogoSair,
+    aoSair: async () => {
+      estado.saindo = true; // sem o aviso do navegador de "sair do site?"
+      if (!estado.antesDeSair) return;
+      try { await estado.antesDeSair(); } catch (e) { console.error('Gravação antes de sair do app', e); }
+    },
+  });
   estado.avisoIos = precisaAvisoIos({
     userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, plataforma: navigator.platform,
     standaloneNav: navigator.standalone, standaloneCss: !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches),
@@ -213,7 +250,7 @@ async function iniciar() {
   window.addEventListener('online', atualizarRede);
   window.addEventListener('offline', atualizarRede);
   window.addEventListener('beforeunload', e => {
-    if (estado.pendentes > 0) { e.preventDefault(); e.returnValue = ''; }
+    if (estado.pendentes > 0 && !estado.saindo) { e.preventDefault(); e.returnValue = ''; }
   });
   $('btn-enviar-agora').addEventListener('click', async () => {
     if (!estado.sinc) return;

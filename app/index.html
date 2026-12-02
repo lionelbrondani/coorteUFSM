@@ -61,6 +61,13 @@
     <button type="button" class="btn-fechar" id="fechar-persistencia" aria-label="Fechar aviso"><svg class="ic p" aria-hidden="true"><use href="#i-fechar"/></svg></button>
   </div>
   <div id="avisos" class="avisos" aria-live="polite"></div>
+  <div id="dialogo-sair" class="dialogo-fundo" hidden>
+    <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-sair-titulo" aria-describedby="dialogo-sair-texto">
+      <h2 id="dialogo-sair-titulo">Tem certeza que quer sair do app?</h2>
+      <p id="dialogo-sair-texto">O que você digitou fica guardado no aparelho.</p>
+      <div class="dialogo-botoes"><button type="button" class="btn-sec" id="btn-sair-app">Sair do app</button><button type="button" class="btn-pri" id="btn-ficar">Ficar</button></div>
+    </div>
+  </div>
   <main id="tela" class="conteudo"></main>
   <noscript>Este aplicativo precisa de JavaScript.</noscript>
   <script type="module" src="js/app.js"></script>

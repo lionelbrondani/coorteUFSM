@@ -226,6 +226,13 @@ async function principal() {
     assert.equal(await pagina.locator('.icdas-folha').count(), 1, 'o editor continua aberto');
     await pagina.click('.chip[data-s="2"]');
     await pagina.click('.icdas-folha .btn-pri[data-fechar]');
+    // Voltar do celular no meio do exame: pergunta antes de sair; Ficar mantém o exame aberto.
+    await pagina.evaluate(() => history.back());
+    await pagina.waitForSelector('#dialogo-sair:not([hidden])', { timeout: 5000 }).catch(() => assert.fail('o voltar não perguntou'));
+    assert.match(await pagina.textContent('#dialogo-sair'), /Tem certeza que quer sair do app\?/);
+    await pagina.click('#btn-ficar');
+    await pagina.waitForSelector('#dialogo-sair', { state: 'hidden' });
+    assert.equal(await pagina.locator('#abas').count(), 1, 'continua no exame');
     // Espera gravar no aparelho
     await pagina.waitForFunction(() => /Salvo no aparelho/.test(document.querySelector('#estado-salvo')?.textContent || ''));
     passo(5, 'exame preenchido (identificação, dente 17 ausente, 2 IPV, 7 sítios com 1 SS, 1 face ICDAS)');

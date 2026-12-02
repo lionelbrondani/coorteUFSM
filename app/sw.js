@@ -65,6 +65,7 @@ const ARQUIVOS = [
   'js/telas/professor-pacientes.js',
   'js/telas/professor-usuarios.js',
   'js/util.js',
+  'js/voltar.js',
 ];
 
 self.addEventListener('install', evento => {
