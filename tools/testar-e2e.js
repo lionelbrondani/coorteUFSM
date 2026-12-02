@@ -170,6 +170,13 @@ async function principal() {
     await pagina.click('.supra-q[data-chave="16_V_D"]');
     assert.equal(await letra('16_V_D'), 'D', 'a letra continua na casa marcada');
     await pagina.click('.supra-q[data-chave="16_V_M"]');
+    // A logo do topo leva ao início na hora, sem perder a marca que ainda esperava ser gravada.
+    await pagina.click('#topo-marca');
+    await pagina.waitForSelector('[data-continuar]');
+    await pagina.click('[data-continuar]');
+    await pagina.waitForSelector('#abas');
+    await aba('supra');
+    await pagina.waitForSelector('.supra-q[data-chave="16_V_M"].marcado', { timeout: 5000 }).catch(() => assert.fail('marca perdida ao sair pela logo'));
     // Subgengival: 6 sítios (16 e 15, vestibular; 17 ausente é pulado), com SS no primeiro
     await aba('sub');
     const valores = [3, 2, 1, 1, 2, 0, 4, 3, 1, 2, 0, 1];

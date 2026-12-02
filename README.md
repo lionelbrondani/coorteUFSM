@@ -180,12 +180,12 @@ Mantenha as contas dos professores e alunos (aba `Usuarios`) e a linha de cabeç
 
 - **Ao enviar**, o exame vai primeiro; o PDF vai logo depois. Se o PDF falhar, o exame já está salvo e o PDF é enviado de novo depois ("PDF pendente" em Meus exames).
 - **Onde fica:** Drive do projeto, pasta "Coorte · Fichas PDF", uma subpasta por onda. A aba `Fichas` da planilha "Coorte · Sistema" tem o link de cada um.
-- **Ver um exame:** o aluno abre os próprios em "Meus exames"; o professor abre todos em "Área do professor → Ver exames". "Baixar PDF" gera o arquivo na hora, com os dados atuais de `COLETAS`. O PDF do Drive é o registro do momento do envio: se a planilha for corrigida à mão, os dois podem diferir.
+- **Ver um exame:** o aluno abre os próprios em "Meus exames"; o professor abre todos em "Área do professor → Exames". "Baixar PDF" gera o arquivo na hora, com os dados atuais de `COLETAS`. O PDF do Drive é o registro do momento do envio: se a planilha for corrigida à mão, os dois podem diferir.
 - **No aparelho** ficam só os exames da própria conta, para abrir sem internet. Os que o professor abre não ficam guardados. O PDF só é salvo se alguém tocar em "Baixar PDF".
 - **Como é preenchido:** IPV, ISG, FRP (fator retentivo de placa) e SS com `1` ou `0`; dente ausente com um traço; não examinável, tracejado; decíduo, o número dele (ex.: `55`) ao lado do impresso. Na planilha, o decíduo fica na coluna do permanente da mesma posição, com `DENTE_15 = 2`.
 - **Se um aluno for desativado** antes de o PDF ser enviado, o exame dele fica sem PDF no Drive; o professor pode baixá-lo pela tela da ficha.
 - **Nova onda, ficha nova:** coloque o PDF em `app/ficha/`, acrescente-o em `MODELOS` (`app/js/ficha-pdf.js`) e em `ARQUIVOS` (`app/sw.js`). As posições das casas estão em `app/js/ficha-medidas.js` e só servem se o desenho for o mesmo. `node tools/reduzir-ficha.js entrada.pdf saida.pdf` diminui o arquivo; `node tools/ficha-exemplo.js` gera fichas de exemplo em `test-results/` para conferir.
-- **Logos:** `node tools/gerar-logos.js logo-original.png` refaz o ícone e o cabeçalho com uma logo da Coorte em melhor resolução.
+- **Logos e identidade visual:** cores, fontes (Poppins e Bebas Neue, em `app/fontes/`, licença SIL OFL) e o sorriso seguem os posts da Coorte. `node tools/gerar-logos.js` refaz a logo branca do topo, a da UFSM e os ícones a partir de `ref/logo com nome.png` e `ref/ufsm png.png`; para usar uma exportação maior da logo com nome, passe o arquivo: `node tools/gerar-logos.js logo-grande.png`. Os ícones de traço ficam no `index.html` (`<symbol id="i-...">`) e a lista em `app/js/icones.js`.
 
 ## Para desenvolvedores
 
