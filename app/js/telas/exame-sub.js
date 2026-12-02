@@ -1,32 +1,29 @@
 // Aba Subgengival: PS, NIC e SS um embaixo do outro, digitados pelo teclado fixo (PS, NIC e, se sangrou, SS de cada sítio).
-import { faceInterna, sitiosDaFace, examinavel, sequenciaPeriograma } from '../esquema.js';
+// Um quadrante por vez (o teclado anda só nele) ou a boca toda (a ordem de sempre, por arcada).
+import { sitiosDaFace, examinavel } from '../esquema.js';
+import { TODOS, lerVista, faixasDaVista, sequenciaDaVista, vistasCompletasSub, vistaInicialSub, vistaGuardada, guardarVista, seletorQuadrantesHtml } from '../quadrantes.js';
 import { numeroNaBoca } from '../dentes.js';
 import { CORES } from '../config.js';
 import { esc } from '../util.js';
 import { criarEstadoPerio, digitar, alternarSS, alternarSSDe, sitioDoSS, voltar, irPara } from '../periograma.js';
 
-const SUPERIORES = [[17, 16, 15, 14, 13, 12, 11], [21, 22, 23, 24, 25, 26, 27]];
-const INFERIORES = [[47, 46, 45, 44, 43, 42, 41], [31, 32, 33, 34, 35, 36, 37]];
 const LINHAS = ['PS', 'NIC', 'SS'];
 const NOME_FACE = { V: 'Vestibular', P: 'Palatina', L: 'Lingual' };
-const FAIXAS = [
-  { dentes: SUPERIORES, face: () => 'V', titulo: 'Superior · vestibular' },
-  { dentes: SUPERIORES, face: () => faceInterna(11), titulo: 'Superior · palatina' },
-  { dentes: INFERIORES, face: () => 'V', titulo: 'Inferior · vestibular' },
-  { dentes: INFERIORES, face: () => faceInterna(41), titulo: 'Inferior · lingual' },
-];
 
-// Cursor de cada exame, mantido entre desenhos da aba e trocas de aba durante a sessão.
+// Cursor de cada exame e de cada vista (quadrante ou boca toda), mantido entre desenhos e trocas de aba durante a sessão.
 const cursores = new Map();
 
 export function render(container, ctxExame) {
   const { exame, alterar, somenteLeitura } = ctxExame;
-  const sequencia = sequenciaPeriograma(exame.dentes);
+  const vista = vistaGuardada('sub', exame.idExame) ?? vistaInicialSub(exame);
+  const quadrante = vista !== TODOS;
+  const sequencia = sequenciaDaVista(exame.dentes, vista);
+  const chaveCursor = `${exame.idExame}:${vista}`;
   const indiceDe = new Map(sequencia.map((s, i) => [s.chave, i]));
   const sub = () => exame.sub || {};
 
   // Recupera o cursor guardado; recria se a sequência mudou e o sítio sumiu (dente marcado ausente).
-  const guardado = cursores.get(exame.idExame);
+  const guardado = cursores.get(chaveCursor);
   let estado;
   if (guardado && guardado.chave && indiceDe.has(guardado.chave)) {
     estado = { indice: indiceDe.get(guardado.chave), campo: guardado.estado.campo };
@@ -37,7 +34,7 @@ export function render(container, ctxExame) {
   }
   const guardar = () => {
     const s = sequencia[estado.indice];
-    cursores.set(exame.idExame, { estado, chave: s ? s.chave : null });
+    cursores.set(chaveCursor, { estado, chave: s ? s.chave : null });
   };
   guardar();
 
@@ -54,7 +51,7 @@ export function render(container, ctxExame) {
     </div>`;
   };
   const faixaHtml = f => `<div class="sub-faixa"><div class="sub-faixa-titulo"><span class="selo-face">${f.titulo}</span></div><div class="sub-metades">${
-    f.dentes.map(dentes => metadeHtml(dentes, f.face())).join('')}</div></div>`;
+    f.metades.map(dentes => metadeHtml(dentes, f.face)).join('')}</div></div>`;
 
   const valoresTeclado = [0, 1, 2, 3, 4];
   const tecladoHtml = somenteLeitura ? '' : `<div class="sub-teclado" role="group" aria-label="Teclado do periograma">
@@ -63,9 +60,9 @@ export function render(container, ctxExame) {
       <div class="sub-linha dupla"><button type="button" class="sub-tecla ss" data-acao="ss" style="--ss:${CORES.ss}">SS<small id="sub-alvo-ss"></small></button><button type="button" class="sub-tecla" data-acao="voltar">⌫ Voltar</button></div>
     </div>`;
 
-  container.innerHTML = `<div class="perio${somenteLeitura ? ' leitura' : ''}">
-    <div class="sub-fixo"><div class="sub-titulo" id="sub-titulo" role="status" aria-live="polite"></div></div>
-    ${FAIXAS.map(faixaHtml).join('')}
+  container.innerHTML = `<div class="perio${somenteLeitura ? ' leitura' : ''}${quadrante ? ' quadrante' : ''}">
+    <div class="sub-fixo"><div id="sub-seletor"></div><div class="sub-titulo" id="sub-titulo" role="status" aria-live="polite"></div></div>
+    ${faixasDaVista(vista).map(faixaHtml).join('')}
     ${tecladoHtml}
   </div>`;
 
@@ -99,12 +96,26 @@ export function render(container, ctxExame) {
     LINHAS.forEach(l => c[l].classList.toggle('sitio', aqui));
   }
 
+  // Botões Q1–Q4 e Boca toda, com ✓ nos completos; redesenhado a cada ação (o ouvinte fica no contêiner).
+  const $seletor = container.querySelector('#sub-seletor');
+  function pintarSeletor() {
+    $seletor.innerHTML = seletorQuadrantesHtml(vista, vistasCompletasSub(exame));
+  }
+  $seletor.addEventListener('click', e => {
+    const b = e.target.closest('[data-quadrante]');
+    if (!b) return;
+    const nova = lerVista(b.dataset.quadrante);
+    if (nova === vista) return;
+    guardarVista('sub', exame.idExame, nova);
+    render(container, ctxExame);
+  });
+
   function pintarTitulo() {
     const s = sequencia[estado.indice];
-    if (somenteLeitura) $titulo.textContent = 'Subgengival';
-    else if (!sequencia.length) $titulo.textContent = 'Nenhum dente examinável';
-    else if (!s) $titulo.textContent = 'Subgengival completo ✓';
-    else $titulo.textContent = `Dente ${numeroNaBoca(exame.dentes, s.dente)} · ${NOME_FACE[s.face]} · sítio ${estado.indice + 1} de ${sequencia.length} · ${estado.campo.toUpperCase()}`;
+    if (somenteLeitura) $titulo.textContent = quadrante ? `Subgengival · Quadrante ${vista}` : 'Subgengival';
+    else if (!sequencia.length) $titulo.textContent = quadrante ? 'Nenhum dente examinável neste quadrante' : 'Nenhum dente examinável';
+    else if (!s) $titulo.textContent = quadrante ? `Quadrante ${vista} completo ✓ · escolha o próximo quadrante` : 'Subgengival completo ✓';
+    else $titulo.textContent = `${quadrante ? `Q${vista} · ` : ''}Dente ${numeroNaBoca(exame.dentes, s.dente)} · ${NOME_FACE[s.face]} · sítio ${estado.indice + 1} de ${sequencia.length} · ${estado.campo.toUpperCase()}`;
     $titulo.classList.toggle('completo', !somenteLeitura && !!sequencia.length && !s);
     if ($alvoSS) {
       const alvo = sequencia[sitioDoSS(estado, sequencia)]; // o botão diz qual sítio ele marca
@@ -142,6 +153,7 @@ export function render(container, ctxExame) {
     pintarSitio(antes);
     pintarSitio(estado.indice);
     pintarTitulo();
+    pintarSeletor();
     mostrarCursor();
   }
 
@@ -185,6 +197,7 @@ export function render(container, ctxExame) {
 
   celulas.forEach((_, i) => pintarSitio(i));
   pintarTitulo();
+  pintarSeletor();
   medirTeclado();
   if ($teclado && typeof ResizeObserver !== 'undefined') new ResizeObserver(medirTeclado).observe($teclado);
   if (!somenteLeitura) mostrarCursor();

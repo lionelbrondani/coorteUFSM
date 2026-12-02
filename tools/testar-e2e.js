@@ -177,8 +177,9 @@ async function principal() {
     await pagina.waitForSelector('#abas');
     await aba('supra');
     await pagina.waitForSelector('.supra-q[data-chave="16_V_M"].marcado', { timeout: 5000 }).catch(() => assert.fail('marca perdida ao sair pela logo'));
-    // Subgengival: 6 sítios (16 e 15, vestibular; 17 ausente é pulado), com SS no primeiro
+    // Subgengival (abre no Q1): 6 sítios (16 e 15, vestibular; 17 ausente é pulado), com SS no primeiro; depois o 7º (14 V D)
     await aba('sub');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="1"]', { timeout: 5000 }).catch(() => assert.fail('o Subgengival não abriu no Q1'));
     const valores = [3, 2, 1, 1, 2, 0, 4, 3, 1, 2, 0, 1];
     for (const [i, v] of valores.entries()) {
       await pagina.click(`.sub-tecla.principal[data-v="${v}"]`);
@@ -189,7 +190,22 @@ async function principal() {
       }
     }
     assert.equal(await pagina.locator('.sub-metade').first().locator('.sub-rotulo').allTextContents().then(t => t.filter(Boolean).join(' ')), 'PS NIC SS');
-    assert.ok((await pagina.locator('.sub-num').allTextContents()).includes('75'));
+    // PS do sítio seguinte (14 V D); troca para o Q2 e volta ao Q1: o cursor continua no NIC dele e nada some.
+    await pagina.click('.sub-tecla.principal[data-v="2"]');
+    await pagina.click('[data-quadrante="2"]');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="2"]');
+    await pagina.click('[data-quadrante="1"]');
+    await pagina.waitForSelector('.sub-c.cursor[data-linha=NIC][aria-label="NIC dente 14 Vestibular D"]', { timeout: 5000 })
+      .catch(() => assert.fail('cursor perdido ao trocar de quadrante'));
+    assert.equal(await pagina.textContent('.sub-c[data-linha=PS][aria-label="PS dente 14 Vestibular D"]'), '2');
+    assert.equal(await pagina.textContent('.sub-c[data-linha=PS][aria-label="PS dente 16 Vestibular D"]'), '3');
+    await pagina.click('.sub-tecla.principal[data-v="1"]'); // NIC do 14 V D: 7 sítios completos
+    await pagina.click('[data-quadrante="3"]');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="3"]');
+    assert.ok((await pagina.locator('.sub-num').allTextContents()).includes('75'), 'decíduo 75 no Q3');
+    await pagina.click('[data-quadrante="todos"]');
+    await pagina.waitForSelector('.botao-quadrante.ativo[data-quadrante="todos"]');
+    assert.equal(await pagina.locator('.sub-faixa').count(), 4, 'boca toda com as 4 faixas');
     // ICDAS: 1 face (oclusal do 16, escore 2)
     await aba('icdas');
     await pagina.locator('.icdas-dente[data-dente="16"] polygon[data-face="O"]').click({ force: true });
@@ -197,7 +213,7 @@ async function principal() {
     await pagina.click('.icdas-folha .btn-pri[data-fechar]');
     // Espera gravar no aparelho
     await pagina.waitForFunction(() => /Salvo no aparelho/.test(document.querySelector('#estado-salvo')?.textContent || ''));
-    passo(5, 'exame preenchido (identificação, dente 17 ausente, 2 IPV, 6 sítios com 1 SS, 1 face ICDAS)');
+    passo(5, 'exame preenchido (identificação, dente 17 ausente, 2 IPV, 7 sítios com 1 SS, 1 face ICDAS)');
 
     // 6. Fecha e reabre a página: o rascunho continua.
     await pagina.close();
@@ -262,7 +278,7 @@ async function principal() {
     assert.equal(Number(linha.pacienteProvisorio), 1, 'pacienteProvisorio');
     assert.equal(String(linha.idExame), envio.idExame);
     const sitios = Object.keys(envio.sub.ps);
-    assert.equal(sitios.length, 6, 'o envio deveria ter 6 sítios de PS');
+    assert.equal(sitios.length, 7, 'o envio deveria ter 7 sítios de PS');
     const comSS = Object.keys(envio.sub.ss);
     assert.equal(comSS.length, 1, 'o envio deveria ter 1 SS');
     assert.equal(Number(linha['SS_' + comSS[0]]), 1, 'SS_' + comSS[0]);
